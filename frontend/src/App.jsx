@@ -5,14 +5,13 @@ import { Hero } from './components/hero/Hero';
 import { WhatIsTEDxSection } from './components/sections/WhatIsTEDxSection';
 import { ScrollExpansionSection } from './components/sections/ScrollExpansionSection';
 import { AboutVideoSection } from './components/sections/AboutVideoSection';
-import { ImpactStatsSection } from './components/sections/ImpactStatsSection';
 import { PastEventsSection } from './components/sections/PastEventsSection';
+import { ImpactStatsSection } from './components/sections/ImpactStatsSection';
 import { SponsorSection } from './components/sections/SponsorSection';
 import { CinematicFramesSection } from './components/sections/CinematicFramesSection';
 import { WhyUntappedSection } from './components/sections/WhyUntappedSection';
 import { CinematicStage } from './components/stage/CinematicStage';
 import { SmoothScroll } from './components/scroll/SmoothScroll';
-import { ApplyToSpeakModal } from './components/ApplyToSpeakModal';
 
 // Dedicated Legal & Compliance Pages
 import TermsConditions from './pages/TermsConditions';
@@ -22,13 +21,16 @@ import DeliveryPolicy from './pages/DeliveryPolicy';
 import ContactUs from './pages/ContactUs';
 import Speakers from './pages/Speakers';
 import NotFound from './pages/NotFound';
-import Organizers from './pages/Organizers';
 
 // Native Apply to Speak Flow Pages & Admin Portal
 import AnonymousVoices from './pages/AnonymousVoices';
 import SpeakerNomination from './pages/SpeakerNomination';
 import AdminSubmissions from './pages/AdminSubmissions';
 import DelegateRegistration from './pages/DelegateRegistration';
+import DelegateNoticeModal from './components/modals/DelegateNoticeModal';
+
+// Set to true to show the sponsors scrollbar / marquee section on the home page
+const SHOW_SPONSORS_SECTION = false;
 
 /**
  * Normalizes browser pathname for routing
@@ -41,11 +43,9 @@ function getNormalizedPath() {
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState(getNormalizedPath);
-  const [isSpeakModalOpen, setIsSpeakModalOpen] = useState(false);
-  const openSpeakModal = () => setIsSpeakModalOpen(true);
-  const closeSpeakModal = () => setIsSpeakModalOpen(false);
+  const [isDelegateModalOpen, setIsDelegateModalOpen] = useState(false);
 
-  // Listen to popstate and history navigation
+  // Listen to popstate, history navigation, and delegate pass notice modal
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -53,16 +53,17 @@ export default function App() {
       setCurrentPath(getNormalizedPath());
     };
 
-    window.addEventListener('popstate', handleLocationChange);
-    return () => window.removeEventListener('popstate', handleLocationChange);
-  }, []);
+    const handleOpenDelegateModal = () => {
+      setIsDelegateModalOpen(true);
+    };
 
-  // When visiting /apply-to-speak directly, open the modal in an effect
-  useEffect(() => {
-    if (currentPath === '/apply-to-speak') {
-      setIsSpeakModalOpen(true);
-    }
-  }, [currentPath]);
+    window.addEventListener('popstate', handleLocationChange);
+    window.addEventListener('open-delegate-modal', handleOpenDelegateModal);
+    return () => {
+      window.removeEventListener('popstate', handleLocationChange);
+      window.removeEventListener('open-delegate-modal', handleOpenDelegateModal);
+    };
+  }, []);
 
   // When opening the home page, the cinematic stage animation plays first.
   // Bypass with ?skip=true or if not on home page
@@ -85,10 +86,12 @@ export default function App() {
   // Render the appropriate main content based on URL route
   const renderContent = () => {
     switch (currentPath) {
-      // 1. Apply to Speak Flow Native Pages
+      // 1. Apply to Speak Flow Native Pages (Directly opens Anonymous Voices form)
       case '/apply/anonymous-voices':
       case '/apply-to-speak/anonymous-voices':
       case '/anonymous-voices':
+      case '/apply-to-speak':
+      case '/apply':
         return <AnonymousVoices />;
 
       case '/apply/speaker-nomination':
@@ -139,15 +142,7 @@ export default function App() {
       case '/speaker':
         return <Speakers />;
 
-      // 5. Organizers Page & Team Route
-      case '/organizers':
-      case '/organisers':
-      case '/team':
-      case '/meet-our-team':
-        return <Organizers />;
-
       // 5. Home Landing Page
-      case '/apply-to-speak':
       case '/':
       case '/home':
       case '/about':
@@ -167,17 +162,12 @@ export default function App() {
                 '/images/beyond-seen-1.jpg',
                 '/images/beyond-seen-2.jpg',
               ]}
-              imageLabels={[
-                'Organizing Committee',
-                'Team & Crew',
-              ]}
             />
 
             {/* 50/50 Split Stage Video & TEDx CIT Mission Section */}
             <AboutVideoSection
               videoSrc="/videos/tedx-cit-speaker.mp4"
               posterSrc="/images/tedx-speaker-stage-poster.jpg"
-              onApplyToSpeak={openSpeakModal}
             />
 
             {/* 3-Frame Rotating Stage Showcase Section (MOMENTS THAT SPARK TRANSFORMATION) */}
@@ -189,11 +179,11 @@ export default function App() {
             {/* Past Events Section (Past events. Lasting ideas.) */}
             <PastEventsSection />
 
-            {/* Dynamic Scroll Count-Up Impact Metrics Section (A Decade of Impact) */}
+            {/* A Decade of Impact Telemetry & Count-Up Metrics Section */}
             <ImpactStatsSection />
 
-            {/* Infinite Marquee Sponsors Section (Our Sponsors) */}
-            <SponsorSection />
+            {/* Infinite Marquee Sponsors Section (Paused / hidden; toggle SHOW_SPONSORS_SECTION to true when ready to show) */}
+            {SHOW_SPONSORS_SECTION && <SponsorSection />}
           </main>
         );
 
@@ -204,9 +194,6 @@ export default function App() {
 
   return (
     <div className="min-h-screen w-full bg-[#000000] text-[#F5F5F2] selection:bg-[#EB0028] selection:text-white flex flex-col relative font-sans">
-      {/* Apply to Speak Accessible Modal */}
-      <ApplyToSpeakModal isOpen={isSpeakModalOpen} onClose={closeSpeakModal} />
-
       {/* Butter-smooth zero-lag scrolling (Lenis + GSAP ScrollTrigger sync) */}
       <SmoothScroll enabled={!isHomePage || !isIntroActive} />
 
@@ -225,7 +212,7 @@ export default function App() {
       {/* Main Website Page Content */}
       <div className="w-full flex flex-col min-h-screen">
         {/* Full-width Grid Architectural Navbar */}
-        <Navbar currentPath={currentPath} onApplyToSpeak={openSpeakModal} />
+        <Navbar currentPath={currentPath} />
 
         {/* Dynamic Route Content */}
         {renderContent()}
@@ -233,6 +220,12 @@ export default function App() {
         {/* Global footer */}
         <Footer />
       </div>
+
+      {/* Delegate Passes Notice Modal (Informs users passes are not open yet & directs to Anonymous Voices) */}
+      <DelegateNoticeModal
+        isOpen={isDelegateModalOpen}
+        onClose={() => setIsDelegateModalOpen(false)}
+      />
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Megaphone } from 'lucide-react';
 import SPEAK_CONFIG from '../config/speakConfig';
 
 const DRAFT_STORAGE_KEY = 'tedx_draft_anonymous_voices';
@@ -12,7 +13,7 @@ export default function AnonymousVoices() {
     socialLinks: '',
     institution: 'Chennai Institute of Technology',
     graduationYear: '2027',
-    department: 'AIDS',
+    department: 'CSE',
     section: '',
     talkTitle: '',
     coreMessage: '',
@@ -29,10 +30,9 @@ export default function AnonymousVoices() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [serverError, setServerError] = useState(null);
-  const [draftSavedTime, setDraftSavedTime] = useState(null);
   const [registrationDeadline, setRegistrationDeadline] = useState(SPEAK_CONFIG.anonymousVoicesDeadline);
   const [deadlineFormatted, setDeadlineFormatted] = useState(SPEAK_CONFIG.anonymousVoicesDeadlineFormatted);
-  const [registrationEnabled, setRegistrationEnabled] = useState(false);
+  const [registrationEnabled, setRegistrationEnabled] = useState(true);
   const [deadlineLoaded, setDeadlineLoaded] = useState(false);
   const [deadlineLoadError, setDeadlineLoadError] = useState(null);
 
@@ -83,7 +83,6 @@ export default function AnonymousVoices() {
         const toSave = { ...formData };
         delete toSave.website_url_hp;
         localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(toSave));
-        setDraftSavedTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
       } catch {
         // Storage full or unavailable
       }
@@ -211,18 +210,16 @@ export default function AnonymousVoices() {
     }
   };
 
-  if (!deadlineLoaded || deadlineLoadError || !registrationEnabled) {
+  if (deadlineLoaded && (!registrationEnabled || deadlineLoadError)) {
     return (
       <div className="w-full min-h-[70vh] bg-[#000000] text-[#F5F5F2] flex items-center justify-center px-4 py-16 font-sans">
         <div className="max-w-xl w-full border border-[#262626] bg-[#0A0A0A] p-8 sm:p-12 text-center">
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#FF554F] mb-3">TEDxCIT 2027 · Anonymous Voices</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3">
-            {!deadlineLoaded ? 'Checking application availability' : registrationEnabled ? 'Applications unavailable' : 'Applications are closed'}
+            {deadlineLoadError ? 'Applications unavailable' : 'Applications are closed'}
           </h1>
           <p className="text-sm leading-relaxed text-[#A0A0A8] mb-7">
-            {deadlineLoadError || (!deadlineLoaded
-              ? 'Please wait while we check the current registration status.'
-              : 'Anonymous Voices applications are not currently accepting submissions.')}
+            {deadlineLoadError || 'Anonymous Voices applications are not currently accepting submissions.'}
           </p>
           <button
             onClick={handleBackToHome}
@@ -281,21 +278,13 @@ export default function AnonymousVoices() {
             <span>←</span>
             <span>Home</span>
           </button>
-          {draftSavedTime && (
-            <span className="text-[#6E6E73]">
-              Draft saved locally ({draftSavedTime})
-            </span>
-          )}
         </div>
 
         {/* Header Hero Section */}
         <div className="border border-[#262626] bg-[#0A0A0A] p-6 sm:p-10 mb-8 relative">
           <div className="flex flex-wrap items-center gap-2 mb-3">
             <span className="font-mono text-xs uppercase tracking-[0.2em] text-[#E62B1E] bg-[#E62B1E]/10 border border-[#E62B1E]/30 px-3 py-1">
-              EXCLUSIVE TO STUDENTS OF CIT GROUP OF INSTITUTIONS
-            </span>
-            <span className="font-mono text-xs uppercase tracking-[0.15em] text-[#A0A0A5] bg-black/60 px-3 py-1 border border-[#222]">
-              THEME: THE UNTAPPED &bull; 11 FEB
+              EXCLUSIVE TO CHENNAI INSTITUTE OF TECHNOLOGY STUDENTS
             </span>
           </div>
 
@@ -304,21 +293,32 @@ export default function AnonymousVoices() {
           </h1>
 
           <p className="text-[#A0A0A5] text-sm sm:text-base leading-relaxed mb-6">
-            Do you have an idea waiting to be discovered? Anonymous Voices offers a unique opportunity to bring your ideas, perspectives, and stories to the TEDx stage. This year, TEDxChennai Institute of Technology explores the theme <span className="text-white font-medium">The Untapped</span>, celebrating unexplored possibilities, unheard perspectives, hidden potential, and ideas that challenge the way we see the world. If you have a powerful perspective, an unconventional idea, or a story that aligns with this theme, we want to hear from you! Please share a link to your 3-5 minute video for Round 1. Your submission will be reviewed by our selection panel, and shortlisted candidates will advance to Round 2.
+            Anonymous Voices is the official process to select student speakers for the TEDx stage at Chennai Institute of Technology. This year, our event explores the theme <span className="text-white font-medium">The Untapped</span>, focusing on fresh ideas, unheard perspectives, and hidden talent across our campus. If you are a student with an idea worth sharing, please submit a link to your 3 to 5 minute video for Round 1. Our selection panel will review every submission, and shortlisted students will move forward to Round 2.
           </p>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#1F1F1F] text-xs font-mono">
-            <div>
-              <span className="text-[#8E8E93]">Registration Deadline: </span>
-              <span className="text-[#E62B1E] font-bold">{deadlineFormatted} IST</span>
+          {/* Important Announcement: Student Speakers Only */}
+          <div className="pt-5 border-t border-[#1F1F1F]">
+            <div className="bg-[#121214] border border-[#E62B1E]/30 p-4 sm:p-5 relative overflow-hidden">
+              <div className="w-1.5 h-full bg-[#E62B1E] absolute left-0 top-0 bottom-0" />
+              <div className="flex items-start gap-3.5 pl-1.5 sm:pl-2">
+                <div className="w-8 h-8 rounded-sm bg-[#E62B1E]/15 border border-[#E62B1E]/30 flex items-center justify-center text-[#E62B1E] shrink-0 mt-0.5">
+                  <Megaphone className="w-4 h-4" />
+                </div>
+                <div className="space-y-1 flex-1">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-[0.16em] text-[#E62B1E] bg-[#E62B1E]/10 px-2 py-0.5 border border-[#E62B1E]/25">
+                      OFFICIAL ANNOUNCEMENT
+                    </span>
+                  </div>
+                  <p className="text-sm sm:text-base font-semibold text-white leading-relaxed">
+                    Anonymous Voices is only for student speakers.
+                  </p>
+                  <p className="text-xs sm:text-sm text-[#A0A0A5] leading-relaxed">
+                    Other nominations will be through a separate form letting out soon.
+                  </p>
+                </div>
+              </div>
             </div>
-            {!deadlineLoaded ? (
-              <span className="text-[#A0A0A5]">CHECKING DEADLINE</span>
-            ) : isPastDeadline ? (
-              <span className="text-[#E62B1E] bg-[#E62B1E]/15 px-3 py-1 font-bold">REGISTRATIONS CLOSED</span>
-            ) : (
-              <span className="text-emerald-400 bg-emerald-950/50 px-3 py-1 border border-emerald-800">APPLICATIONS ACTIVE</span>
-            )}
           </div>
         </div>
 
@@ -383,7 +383,7 @@ export default function AnonymousVoices() {
                   name="fullName"
                   value={formData.fullName}
                   onChange={handleChange}
-                  placeholder="e.g. Aarav Kumar"
+                  placeholder="e.g. Rohan Mehta"
                   className="w-full bg-[#141414] border border-[#2B2B2B] text-white px-4 py-3 text-sm focus:border-[#E62B1E] focus:outline-none transition-colors"
                 />
                 {errors.fullName && <p className="field-error text-xs text-[#E62B1E] mt-1.5">{errors.fullName}</p>}

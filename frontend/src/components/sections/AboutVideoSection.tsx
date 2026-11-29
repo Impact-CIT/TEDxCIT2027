@@ -2,7 +2,7 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Volume2, VolumeX, ArrowUpRight, Film } from 'lucide-react';
+import { Volume2, VolumeX, ArrowUpRight } from 'lucide-react';
 
 export interface AboutVideoSectionProps {
   /** Video source path or URL */
@@ -14,7 +14,7 @@ export interface AboutVideoSectionProps {
   /** CTA button label. Default: "APPLY TO SPEAK" */
   ctaText?: string;
   /**
-   * CTA button link destination. Default: "/apply-to-speak"
+   * CTA button link destination. Default: "/apply/anonymous-voices"
    * Ignored when onApplyToSpeak is provided.
    */
   ctaLink?: string;
@@ -82,9 +82,9 @@ function getEmbedUrl(src?: string): { type: 'youtube' | 'vimeo' | 'html5'; url: 
 export const AboutVideoSection: React.FC<AboutVideoSectionProps> = ({
   videoSrc = '',
   posterSrc = '/images/stage-speaker-crop.jpg',
-  subhead = 'IDEAS WORTH SPREADING. PERSPECTIVES WITHOUT LIMITS.',
+  subhead = '',
   ctaText = 'APPLY TO SPEAK',
-  ctaLink = '/apply-to-speak',
+  ctaLink = '/apply/anonymous-voices',
   onApplyToSpeak,
   className = '',
 }) => {
@@ -208,12 +208,6 @@ export const AboutVideoSection: React.FC<AboutVideoSectionProps> = ({
               </div>
             )}
 
-            {/* Video Live Badge (Top-Left) */}
-            <div className="absolute top-4 left-4 z-20 pointer-events-none flex items-center gap-2 px-3 py-1.5 bg-black/80 backdrop-blur-md border border-white/15 text-[11px] font-mono tracking-wider text-white rounded-lg shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-[#EB0028] animate-pulse" />
-              <span>STAGE ARCHIVE</span>
-            </div>
-
             {/* Bottom Controls for HTML5 Video (Audio Toggle - Autoplays) */}
             {embedInfo?.type === 'html5' && !hasVideoError && (
               <div
@@ -233,15 +227,6 @@ export const AboutVideoSection: React.FC<AboutVideoSectionProps> = ({
               </div>
             )}
           </div>
-
-          {/* Subtext below video with high-tech status readout */}
-          <div className="mt-3.5 flex items-center justify-between text-xs font-mono text-[#8E8E93] px-1">
-            <span className="flex items-center gap-2">
-              <Film className="w-3.5 h-3.5 text-[#EB0028]" />
-              <span>OFFICIAL HIGHLIGHT RECORD</span>
-            </span>
-            <span className="tracking-widest">16:9 CINEMATIC 4K REEL</span>
-          </div>
         </motion.div>
 
         {/* =========================================================================
@@ -255,12 +240,13 @@ export const AboutVideoSection: React.FC<AboutVideoSectionProps> = ({
           className="w-full flex flex-col justify-center"
         >
           {/* Eyebrow Label */}
-          <div className="mb-4 sm:mb-5 flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-[#EB0028] animate-pulse" aria-hidden="true" />
-            <span className="font-mono text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#8E8E93]">
-              {subhead}
-            </span>
-          </div>
+          {subhead ? (
+            <div className="mb-4 sm:mb-5 flex items-center">
+              <span className="font-mono text-xs sm:text-[13px] uppercase tracking-[0.22em] text-[#8E8E93]">
+                {subhead}
+              </span>
+            </div>
+          ) : null}
 
           {/* Two-Tone Headline */}
           <div className="mb-8 font-['Inter',sans-serif]">

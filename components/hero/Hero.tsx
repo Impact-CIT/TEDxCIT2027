@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { openDelegateModal } from '../modals/DelegateNoticeModal';
 import {
   motion,
   useMotionValue,
@@ -141,17 +142,6 @@ export const Hero: React.FC<HeroProps> = ({ className = '' }) => {
             Features 3D subtle parallax glide + intact, uncut typography
             ======================================================== */}
         <div className="w-full lg:w-[68%] xl:w-[68%] flex flex-col justify-start pl-6 sm:pl-10 lg:pl-14 xl:pl-16 pr-2 sm:pr-3 lg:pr-4 pt-8 sm:pt-10 lg:pt-12 xl:pt-14 pb-12 lg:pb-16 border-b lg:border-b-0">
-          {/* Eyebrow Label with pulsing live status beacon */}
-          <div className="mb-3 sm:mb-4 lg:mb-5 flex items-center space-x-3">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#EB0028] opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#EB0028]" />
-            </span>
-            <span className="font-mono text-[11px] sm:text-xs md:text-[13px] tracking-[0.18em] uppercase text-[#8E8E93]">
-              CHENNAI / IDEAS WORTH SPREADING
-            </span>
-          </div>
-
           {/* 
             Massive UNTAPPED headline with 3D Parallax Tilt:
             - UN in off-white (#F5F5F2)
@@ -213,35 +203,13 @@ export const Hero: React.FC<HeroProps> = ({ className = '' }) => {
               An invitation to challenge the familiar, uncover the overlooked and give the untapped its moment to emerge.
             </p>
 
-            {/* Action Buttons: PARTNER WITH US and REGISTER NOW (Side-by-Side) */}
+            {/* Action Buttons: APPLY TO SPEAK, REGISTER NOW, and PARTNER WITH US */}
             <div className="mt-8 sm:mt-10 lg:mt-12 flex flex-row items-center gap-3 sm:gap-3.5 flex-wrap">
               <motion.a
-                href="/contact-us"
+                href="/apply/anonymous-voices"
                 onClick={(e) => {
                   e.preventDefault();
-                  window.history.pushState({}, '', '/contact-us');
-                  window.dispatchEvent(new Event('popstate'));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                whileHover={{ scale: 1.025 }}
-                whileTap={{ scale: 0.975 }}
-                transition={{ duration: 0.2 }}
-                className="group relative inline-flex items-center justify-between space-x-3.5 border border-[#292929] hover:border-[#EB0028] bg-transparent px-4 sm:px-5 lg:px-5.5 py-3 sm:py-3.5 text-xs sm:text-[13px] font-bold tracking-[0.08em] uppercase text-[#F5F5F2] hover:text-white transition-all duration-300 rounded-none overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-[#EB0028] whitespace-nowrap"
-              >
-                {/* Subtle red background curtain sweep on hover */}
-                <span
-                  className="absolute inset-0 bg-gradient-to-r from-[#EB0028]/25 via-[#EB0028]/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                  aria-hidden="true"
-                />
-                <span className="relative z-10">PARTNER WITH US</span>
-                <ArrowUpRight className="relative z-10 w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#EB0028]" />
-              </motion.a>
-
-              <motion.a
-                href="/apply-to-speak"
-                onClick={(e) => {
-                  e.preventDefault();
-                  window.history.pushState({}, '', '/apply-to-speak');
+                  window.history.pushState({}, '', '/apply/anonymous-voices');
                   window.dispatchEvent(new Event('popstate'));
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
@@ -253,32 +221,50 @@ export const Hero: React.FC<HeroProps> = ({ className = '' }) => {
                 <span className="relative z-10">APPLY TO SPEAK</span>
                 <ArrowUpRight className="relative z-10 w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </motion.a>
+
+              <motion.a
+                href="/register"
+                onClick={(e) => {
+                  e.preventDefault();
+                  openDelegateModal();
+                }}
+                whileHover={{ scale: 1.025 }}
+                whileTap={{ scale: 0.975 }}
+                transition={{ duration: 0.2 }}
+                className="group relative inline-flex items-center justify-between space-x-3.5 border border-[#292929] hover:border-[#EB0028] bg-transparent px-4 sm:px-5 lg:px-5.5 py-3 sm:py-3.5 text-xs sm:text-[13px] font-bold tracking-[0.08em] uppercase text-[#F5F5F2] hover:text-white transition-all duration-300 rounded-none overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-[#EB0028] whitespace-nowrap cursor-pointer"
+              >
+                <span
+                  className="absolute inset-0 bg-gradient-to-r from-[#EB0028]/25 via-[#EB0028]/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  aria-hidden="true"
+                />
+                <span className="relative z-10">REGISTER NOW</span>
+                <ArrowUpRight className="relative z-10 w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#EB0028]" />
+              </motion.a>
+
+              <motion.a
+                href="/contact-us"
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.history.pushState({}, '', '/contact-us');
+                  window.dispatchEvent(new Event('popstate'));
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                whileHover={{ scale: 1.025 }}
+                whileTap={{ scale: 0.975 }}
+                transition={{ duration: 0.2 }}
+                className="group relative inline-flex items-center justify-between space-x-3.5 border border-[#292929] hover:border-[#EB0028] bg-transparent px-4 sm:px-5 lg:px-5.5 py-3 sm:py-3.5 text-xs sm:text-[13px] font-bold tracking-[0.08em] uppercase text-[#F5F5F2] hover:text-white transition-all duration-300 rounded-none overflow-hidden focus:outline-none focus-visible:ring-1 focus-visible:ring-[#EB0028] whitespace-nowrap cursor-pointer"
+              >
+                {/* Subtle red background curtain sweep on hover */}
+                <span
+                  className="absolute inset-0 bg-gradient-to-r from-[#EB0028]/25 via-[#EB0028]/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  aria-hidden="true"
+                />
+                <span className="relative z-10">PARTNER WITH US</span>
+                <ArrowUpRight className="relative z-10 w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#EB0028]" />
+              </motion.a>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* ========================================================
-          CINEMATIC CONTINUOUS MARQUEE TICKER AT BOTTOM
-          Infinite sliding ticker anchoring the lower viewport edge
-          ======================================================== */}
-      <div className="w-full border-t border-[#1C1C1E] bg-[#000000]/80 backdrop-blur-sm py-2.5 overflow-hidden z-20">
-        <motion.div
-          animate={{ x: ['0%', '-50%'] }}
-          transition={{
-            duration: 28,
-            repeat: Infinity,
-            ease: 'linear',
-          }}
-          className="flex whitespace-nowrap font-mono text-[11px] sm:text-xs tracking-[0.22em] uppercase text-[#6E6E73]"
-        >
-          <span className="inline-block px-4">
-            TEDx Chennai Institute of Technology <span className="text-[#EB0028] font-bold">/</span> THEME: UNTAPPED <span className="text-[#EB0028] font-bold">/</span> DISCOVER UNEXPLORED PERSPECTIVES <span className="text-[#EB0028] font-bold">/</span> IDEAS WORTH SPREADING <span className="text-[#EB0028] font-bold">/</span> CIT CAMPUS CHENNAI <span className="text-[#EB0028] font-bold">/</span>
-          </span>
-          <span className="inline-block px-4">
-            TEDx Chennai Institute of Technology <span className="text-[#EB0028] font-bold">/</span> THEME: UNTAPPED <span className="text-[#EB0028] font-bold">/</span> DISCOVER UNEXPLORED PERSPECTIVES <span className="text-[#EB0028] font-bold">/</span> IDEAS WORTH SPREADING <span className="text-[#EB0028] font-bold">/</span> CIT CAMPUS CHENNAI <span className="text-[#EB0028] font-bold">/</span>
-          </span>
-        </motion.div>
       </div>
     </section>
   );

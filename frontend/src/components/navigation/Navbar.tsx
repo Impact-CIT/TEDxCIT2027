@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence, type Variants } from 'framer-motion';
 import { X } from 'lucide-react';
 import { NAV_ITEMS, type NavItem } from './navConfig';
+import { openDelegateModal } from '../modals/DelegateNoticeModal';
 
 export type { NavItem };
 export { NAV_ITEMS };
@@ -203,12 +204,12 @@ export const Navbar: React.FC<NavbarProps> = ({
           <a
             href="/"
             onClick={(e) => handleNavigate(e, '/')}
-            aria-label="TEDx Chennai Institute of Technology Home"
+            aria-label="TEDx Chennai Institute Of Technology Home"
             className="group inline-flex items-center transition-opacity duration-200 hover:opacity-90 focus:outline-none focus-visible:ring-1 focus-visible:ring-[#EB0028]"
           >
             <img
               src={logoSrc}
-              alt="TEDx Chennai Institute of Technology"
+              alt="TEDx Chennai Institute Of Technology"
               width={320}
               height={42}
               className="h-8 sm:h-9 lg:h-[34px] xl:h-[38px] w-auto object-contain select-none"
@@ -260,22 +261,20 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="flex items-center border-l border-[#292929] pl-3 lg:pl-4 xl:pl-5 space-x-2 lg:space-x-2.5 xl:space-x-3 shrink-0">
             {ctaButtons.map((btn) => {
               const isActive = pathname === btn.href || pathname.startsWith(`${btn.href}/`);
-              const isPrimary = btn.isPrimary || btn.label === 'REGISTER NOW';
-              const isApplyToSpeak = btn.href === '/apply-to-speak';
+              const isPrimary = Boolean(btn.isPrimary);
 
               return (
                 <motion.a
                   key={btn.href}
-                  href={isApplyToSpeak ? undefined : btn.href}
+                  href={btn.href}
                   onClick={(e) => {
-                    if (isApplyToSpeak) {
+                    if (btn.label === 'REGISTER NOW' || btn.href === '/register') {
                       e.preventDefault();
-                      onApplyToSpeak?.();
+                      openDelegateModal();
                     } else {
                       handleNavigate(e, btn.href);
                     }
                   }}
-                  role={isApplyToSpeak ? 'button' : undefined}
                   whileHover={{ scale: 1.025 }}
                   whileTap={{ scale: 0.975 }}
                   transition={{ duration: 0.2 }}
@@ -365,12 +364,12 @@ export const Navbar: React.FC<NavbarProps> = ({
                   handleCloseMenu();
                   handleNavigate(e, '/');
                 }}
-                aria-label="TEDx Chennai Institute of Technology Home"
+                aria-label="TEDx Chennai Institute Of Technology Home"
                 className="inline-flex items-center focus:outline-none focus-visible:ring-1 focus-visible:ring-[#EB0028]"
               >
                 <img
                   src={logoSrc}
-                  alt="TEDx Chennai Institute of Technology"
+                  alt="TEDx Chennai Institute Of Technology"
                   width={240}
                   height={32}
                   className="h-8 w-auto object-contain"
@@ -400,21 +399,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                   item.href === '/'
                     ? pathname === '/'
                     : pathname === item.href || pathname.startsWith(`${item.href}/`);
-                const isApplyToSpeak = item.href === '/apply-to-speak';
 
                 return (
                   <motion.div key={item.href} variants={linkItemVariants}>
                     <a
                       ref={index === 0 ? firstNavLinkRef : undefined}
-                      href={isApplyToSpeak ? undefined : item.href}
-                      role={isApplyToSpeak ? 'button' : undefined}
+                      href={item.href}
                       onClick={(e) => {
-                        if (isApplyToSpeak) {
+                        handleCloseMenu();
+                        if (item.label === 'REGISTER NOW' || item.href === '/register') {
                           e.preventDefault();
-                          handleCloseMenu();
-                          onApplyToSpeak?.();
+                          openDelegateModal();
                         } else {
-                          handleCloseMenu();
                           handleNavigate(e, item.href);
                         }
                       }}
@@ -442,10 +438,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Mobile Footer Meta */}
             <div className="border-t border-[#292929] pt-6 flex flex-col sm:flex-row justify-between text-xs text-[#8E8E93]">
-              <span className="font-mono tracking-widest uppercase">
-                CHENNAI / IDEAS WORTH SPREADING
-              </span>
-              <span className="mt-2 sm:mt-0 font-normal">
+              <span className="font-normal">
                 TEDx Chennai Institute of Technology
               </span>
             </div>
