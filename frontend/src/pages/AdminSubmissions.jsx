@@ -1,5 +1,18 @@
 import React, { useState, useEffect } from 'react';
 
+const GOOGLE_SHEETS = [
+  {
+    title: 'Anonymous Voices',
+    description: 'Open student application responses',
+    url: 'https://docs.google.com/spreadsheets/d/1eEaPxO6hA6Pe1zNjeiIuxyeKLJOBqI5aqSmGV2CA00U/edit',
+  },
+  {
+    title: 'Speaker Nominations',
+    description: 'Open speaker nomination responses',
+    url: 'https://docs.google.com/spreadsheets/d/1lM2E06PmAarhED-ml5pGSeMogPiZahDma77TVMl7_T4/edit',
+  },
+];
+
 const ANONYMOUS_SECTIONS = [
   {
     title: 'Applicant details',
@@ -477,6 +490,37 @@ export default function AdminSubmissions() {
             </div>
           ))}
         </div>
+
+        <section className="mb-8" aria-labelledby="google-sheets-heading">
+          <div className="flex items-end justify-between gap-4 mb-3">
+            <div>
+              <h2 id="google-sheets-heading" className="text-sm font-semibold text-white">Google Sheets</h2>
+              <p className="text-xs text-[#777780] mt-1">Open the synced submissions in their respective spreadsheets.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {GOOGLE_SHEETS.map((sheet) => (
+              <a
+                key={sheet.title}
+                href={sheet.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center justify-between gap-4 border border-white/[0.08] bg-[#101010] px-5 py-4 transition-colors hover:border-emerald-500/50 hover:bg-emerald-500/[0.04] focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              >
+                <span>
+                  <span className="block text-sm font-semibold text-white group-hover:text-emerald-300 transition-colors">{sheet.title}</span>
+                  <span className="block text-xs text-[#777780] mt-1">{sheet.description}</span>
+                </span>
+                <span className="shrink-0 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-emerald-400">
+                  Open sheet
+                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path d="M14 5h5v5M19 5l-9 9M19 14v5H5V5h5" />
+                  </svg>
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
 
         <details className="group bg-[#101010] border border-white/[0.08] mb-8">
           <summary className="list-none cursor-pointer px-5 py-4 flex items-center justify-between gap-4 [&::-webkit-details-marker]:hidden">

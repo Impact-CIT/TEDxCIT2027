@@ -14,6 +14,8 @@ import {
 export interface HeroProps {
   /** Optional custom CSS classes for the section container */
   className?: string;
+  /** Opens the availability-aware Apply to Speak flow. */
+  onApplyToSpeak?: () => void;
 }
 
 /**
@@ -34,7 +36,7 @@ const cinematicEase = [0.16, 1, 0.3, 1] as const;
  * - Interactive laser border beam on the CTA button
  * - Zero letter clipping; 100% crisp, uncut typography
  */
-export const Hero: React.FC<HeroProps> = ({ className = '' }) => {
+export const Hero: React.FC<HeroProps> = ({ className = '', onApplyToSpeak }) => {
   // Cursor-following interactive ambient glow & 3D parallax
   const mouseX = useMotionValue(720);
   const mouseY = useMotionValue(450);
@@ -206,12 +208,16 @@ export const Hero: React.FC<HeroProps> = ({ className = '' }) => {
             {/* Action Buttons: APPLY TO SPEAK, REGISTER NOW, and PARTNER WITH US */}
             <div className="mt-8 sm:mt-10 lg:mt-12 flex flex-row items-center gap-3 sm:gap-3.5 flex-wrap">
               <motion.a
-                href="/apply/anonymous-voices"
+                href="/apply"
                 onClick={(e) => {
                   e.preventDefault();
-                  window.history.pushState({}, '', '/apply/anonymous-voices');
-                  window.dispatchEvent(new Event('popstate'));
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  if (onApplyToSpeak) {
+                    onApplyToSpeak();
+                  } else {
+                    window.history.pushState({}, '', '/apply');
+                    window.dispatchEvent(new Event('popstate'));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }
                 }}
                 whileHover={{ scale: 1.025 }}
                 whileTap={{ scale: 0.975 }}

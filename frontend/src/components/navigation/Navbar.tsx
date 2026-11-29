@@ -271,6 +271,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                     if (btn.label === 'REGISTER NOW' || btn.href === '/register') {
                       e.preventDefault();
                       openDelegateModal();
+                    } else if (btn.label === 'APPLY TO SPEAK' && onApplyToSpeak) {
+                      e.preventDefault();
+                      onApplyToSpeak();
                     } else {
                       handleNavigate(e, btn.href);
                     }
@@ -410,6 +413,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                         if (item.label === 'REGISTER NOW' || item.href === '/register') {
                           e.preventDefault();
                           openDelegateModal();
+                        } else if (item.label === 'APPLY TO SPEAK' && onApplyToSpeak) {
+                          e.preventDefault();
+                          onApplyToSpeak();
                         } else {
                           handleNavigate(e, item.href);
                         }

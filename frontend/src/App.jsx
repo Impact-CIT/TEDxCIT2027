@@ -28,6 +28,7 @@ import SpeakerNomination from './pages/SpeakerNomination';
 import AdminSubmissions from './pages/AdminSubmissions';
 import DelegateRegistration from './pages/DelegateRegistration';
 import DelegateNoticeModal from './components/modals/DelegateNoticeModal';
+import ApplyToSpeakModal from './components/ApplyToSpeakModal';
 
 // Set to true to show the sponsors scrollbar / marquee section on the home page
 const SHOW_SPONSORS_SECTION = false;
@@ -44,6 +45,37 @@ function getNormalizedPath() {
 export default function App() {
   const [currentPath, setCurrentPath] = useState(getNormalizedPath);
   const [isDelegateModalOpen, setIsDelegateModalOpen] = useState(false);
+  const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
+
+  const navigateTo = (route) => {
+    window.history.pushState({}, '', route);
+    window.dispatchEvent(new Event('popstate'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleApplyToSpeak = async () => {
+    try {
+      const response = await fetch('/api/speak/config');
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error('Could not load form availability.');
+
+      const anonymousOpen = result.data.isAnonymousVoicesOpen === true;
+      const speakerOpen = result.data.isSpeakerNominationOpen === true;
+
+      if (anonymousOpen && speakerOpen) {
+        setIsApplyModalOpen(true);
+      } else if (anonymousOpen) {
+        navigateTo('/apply/anonymous-voices');
+      } else if (speakerOpen) {
+        navigateTo('/apply/speaker-nomination');
+      } else {
+        setIsApplyModalOpen(true);
+      }
+    } catch {
+      // Let the modal show the loading error instead of silently choosing a form.
+      setIsApplyModalOpen(true);
+    }
+  };
 
   // Listen to popstate, history navigation, and delegate pass notice modal
   useEffect(() => {
@@ -151,7 +183,7 @@ export default function App() {
         return (
           <main className="flex-1 w-full flex flex-col">
             {/* Full-screen Edge-to-Edge UNTAPPED Hero Section */}
-            <Hero />
+            <Hero onApplyToSpeak={handleApplyToSpeak} />
 
             {/* What is TEDx Section */}
             <WhatIsTEDxSection />
@@ -168,6 +200,7 @@ export default function App() {
             <AboutVideoSection
               videoSrc="/videos/tedx-cit-speaker.mp4"
               posterSrc="/images/tedx-speaker-stage-poster.jpg"
+              onApplyToSpeak={handleApplyToSpeak}
             />
 
             {/* 3-Frame Rotating Stage Showcase Section (MOMENTS THAT SPARK TRANSFORMATION) */}
@@ -212,7 +245,7 @@ export default function App() {
       {/* Main Website Page Content */}
       <div className="w-full flex flex-col min-h-screen">
         {/* Full-width Grid Architectural Navbar */}
-        <Navbar currentPath={currentPath} />
+        <Navbar currentPath={currentPath} onApplyToSpeak={handleApplyToSpeak} />
 
         {/* Dynamic Route Content */}
         {renderContent()}
@@ -225,6 +258,11 @@ export default function App() {
       <DelegateNoticeModal
         isOpen={isDelegateModalOpen}
         onClose={() => setIsDelegateModalOpen(false)}
+      />
+
+      <ApplyToSpeakModal
+        isOpen={isApplyModalOpen}
+        onClose={() => setIsApplyModalOpen(false)}
       />
     </div>
   );
