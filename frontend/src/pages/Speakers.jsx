@@ -156,7 +156,7 @@ export const SPEAKERS_LIST = [
   },
 ];
 
-export default function Speakers() {
+export default function Speakers({ onApplyToSpeak }) {
   const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
@@ -340,8 +340,15 @@ export default function Speakers() {
 
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4 w-full sm:w-auto shrink-0">
               <a
-                href="/apply/anonymous-voices"
-                onClick={(e) => handleNavigate(e, '/apply/anonymous-voices')}
+                href="/apply"
+                onClick={(e) => {
+                  if (onApplyToSpeak) {
+                    e.preventDefault();
+                    onApplyToSpeak();
+                  } else {
+                    handleNavigate(e, '/apply');
+                  }
+                }}
                 className="px-6 py-3.5 bg-[#EB0028] hover:bg-[#C80022] text-white font-bold text-xs uppercase tracking-widest rounded-xl transition-all duration-300 shadow-[0_4px_25px_rgba(235,0,40,0.35)] hover:shadow-[0_6px_35px_rgba(235,0,40,0.5)] flex items-center justify-center gap-2 group text-center"
               >
                 <span>Apply to Speak</span>

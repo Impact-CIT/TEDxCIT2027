@@ -47,34 +47,8 @@ export default function App() {
   const [isDelegateModalOpen, setIsDelegateModalOpen] = useState(false);
   const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
 
-  const navigateTo = (route) => {
-    window.history.pushState({}, '', route);
-    window.dispatchEvent(new Event('popstate'));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleApplyToSpeak = async () => {
-    try {
-      const response = await fetch('/api/speak/config');
-      const result = await response.json();
-      if (!response.ok || !result.success) throw new Error('Could not load form availability.');
-
-      const anonymousOpen = result.data.isAnonymousVoicesOpen === true;
-      const speakerOpen = result.data.isSpeakerNominationOpen === true;
-
-      if (anonymousOpen && speakerOpen) {
-        setIsApplyModalOpen(true);
-      } else if (anonymousOpen) {
-        navigateTo('/apply/anonymous-voices');
-      } else if (speakerOpen) {
-        navigateTo('/apply/speaker-nomination');
-      } else {
-        setIsApplyModalOpen(true);
-      }
-    } catch {
-      // Let the modal show the loading error instead of silently choosing a form.
-      setIsApplyModalOpen(true);
-    }
+  const handleApplyToSpeak = () => {
+    setIsApplyModalOpen(true);
   };
 
   // Listen to popstate, history navigation, and delegate pass notice modal
@@ -172,7 +146,7 @@ export default function App() {
       // 4. Speakers Page
       case '/speakers':
       case '/speaker':
-        return <Speakers />;
+        return <Speakers onApplyToSpeak={handleApplyToSpeak} />;
 
       // 5. Home Landing Page
       case '/':
