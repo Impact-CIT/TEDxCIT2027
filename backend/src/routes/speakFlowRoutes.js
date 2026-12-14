@@ -6,6 +6,7 @@ import {
   logoutAdmin,
   requireAdminAuth,
   getAdminSubmissions,
+  getAdminSubmissionDetail,
   updateSubmissionStatus,
 } from '../controllers/adminController.js';
 import { adminLoginRateLimiter, submissionRateLimiter } from '../middleware/rateLimiter.js';
@@ -67,6 +68,7 @@ router.post('/speaker-nominations', submissionRateLimiter, submitSpeakerNominati
 router.post('/admin/login', adminLoginRateLimiter, loginAdmin);
 router.post('/admin/logout', requireAdminAuth, logoutAdmin);
 router.get('/admin/submissions', requireAdminAuth, getAdminSubmissions);
+router.get('/admin/submissions/:type/:id', requireAdminAuth, getAdminSubmissionDetail);
 router.patch('/admin/submissions/:type/:id/status', requireAdminAuth, updateSubmissionStatus);
 router.patch('/admin/deadlines', requireAdminAuth, async (req, res, next) => {
   try {

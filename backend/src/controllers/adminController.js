@@ -6,7 +6,7 @@ import SpeakerNomination from '../models/SpeakerNomination.js';
 import { getRegistrationDeadlines } from '../services/registrationDeadlines.js';
 
 const ADMIN_SESSION_COOKIE = 'tedx_admin_session';
-const ADMIN_SESSION_TTL_SECONDS = 8 * 60 * 60;
+const ADMIN_SESSION_TTL_SECONDS = 10 * 24 * 60 * 60; // 10 days
 
 function safeEqual(left, right) {
   if (!left || !right) return false;
@@ -59,18 +59,111 @@ function isValidSession(token, secret) {
 }
 
 function serializeSessionCookie(value, maxAge) {
+  const expiresAt = maxAge > 0 ? new Date(Date.now() + maxAge * 1000) : new Date(0);
   const attributes = [
     `${ADMIN_SESSION_COOKIE}=${value}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
     `Max-Age=${maxAge}`,
+    `Expires=${expiresAt.toUTCString()}`,
   ];
   if (process.env.NODE_ENV === 'production') attributes.push('Secure');
   return attributes.join('; ');
 }
 
-export function loginAdmin(req, res) {
+const AV_SUMMARY_PROJECTION = {
+  fullName: 1,
+  email: 1,
+  communicationEmail: 1,
+  contactNumber: 1,
+  department: 1,
+  talkTitle: 1,
+  status: 1,
+  createdAt: 1,
+};
+
+const SN_SUMMARY_PROJECTION = {
+  'nominatorDetails.fullName': 1,
+  'nominatorDetails.email': 1,
+  'nominatorDetails.communicationEmail': 1,
+  'nominatorDetails.contactNumber': 1,
+  'nominatorDetails.organization': 1,
+  isSelfNomination: 1,
+  'nominee.nomineeName': 1,
+  'nominee.organization': 1,
+  'selfNomination.uniqueIdea': 1,
+  status: 1,
+  createdAt: 1,
+};
+
+async function loadAdminDashboardPayload({
+  type = 'all',
+  status = 'all',
+  search = '',
+  summary = false,
+} = {}) {
+  await connectDB();
+
+  const avQuery = {};
+  const snQuery = {};
+
+  if (status !== 'all') {
+    avQuery.status = status;
+    snQuery.status = status;
+  }
+
+  if (search) {
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = new RegExp(escapedSearch, 'i');
+    avQuery.$or = [
+      { fullName: regex },
+      { email: regex },
+      { communicationEmail: regex },
+      { contactNumber: regex },
+      { department: regex },
+      { talkTitle: regex },
+    ];
+    snQuery.$or = [
+      { 'nominatorDetails.fullName': regex },
+      { 'nominatorDetails.email': regex },
+      { 'nominatorDetails.communicationEmail': regex },
+      { 'nominatorDetails.contactNumber': regex },
+      { 'nominatorDetails.organization': regex },
+      { 'nominee.nomineeName': regex },
+      { 'nominee.organization': regex },
+      { 'selfNomination.uniqueIdea': regex },
+    ];
+  }
+
+  const avProjection = summary ? AV_SUMMARY_PROJECTION : '-submissionMeta -recordedSpeechMeta';
+  const snProjection = summary ? SN_SUMMARY_PROJECTION : '-submissionMeta';
+
+  const [deadlines, anonymousList, speakerList] = await Promise.all([
+    getRegistrationDeadlines(),
+    type === 'all' || type === 'anonymous'
+      ? AnonymousVoice.find(avQuery).select(avProjection).sort({ createdAt: -1 }).lean()
+      : Promise.resolve([]),
+    type === 'all' || type === 'speaker'
+      ? SpeakerNomination.find(snQuery).select(snProjection).sort({ createdAt: -1 }).lean()
+      : Promise.resolve([]),
+  ]);
+
+  return {
+    counts: {
+      anonymousVoices: anonymousList.length,
+      speakerNominations: speakerList.length,
+      total: anonymousList.length + speakerList.length,
+    },
+    deadlines,
+    data: {
+      anonymousVoices: anonymousList,
+      speakerNominations: speakerList,
+    },
+  };
+}
+
+export async function loginAdmin(req, res, next) {
   const { password, sessionSecret } = getAdminSecrets();
   const effectiveSecret = sessionSecret || 'tedxcit_secret_session_key_2027';
 
@@ -100,6 +193,16 @@ export function loginAdmin(req, res) {
       ADMIN_SESSION_TTL_SECONDS
     )
   );
+
+  if (process.env.NODE_ENV !== 'test' && process.env.MONGODB_URI && req.body?.includeDashboard !== false) {
+    try {
+      const dashboard = await loadAdminDashboardPayload({ summary: true });
+      return res.status(200).json({ success: true, ...dashboard });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   return res.status(200).json({ success: true });
 }
 
@@ -140,56 +243,21 @@ export function requireAdminAuth(req, res, next) {
  */
 export async function getAdminSubmissions(req, res, next) {
   try {
-    const { type = 'all', status = 'all', search = '', format = 'json' } = req.query;
+    const {
+      type = 'all',
+      status = 'all',
+      search = '',
+      format = 'json',
+      summary = '0',
+    } = req.query;
 
-    await connectDB();
-
-    let anonymousList = [];
-    let speakerList = [];
-
-    const avQuery = {};
-    const snQuery = {};
-
-    if (status !== 'all') {
-      avQuery.status = status;
-      snQuery.status = status;
-    }
-
-    if (search) {
-      const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(escapedSearch, 'i');
-      avQuery.$or = [
-        { fullName: regex },
-        { email: regex },
-        { communicationEmail: regex },
-        { contactNumber: regex },
-        { department: regex },
-        { talkTitle: regex },
-      ];
-      snQuery.$or = [
-        { 'nominatorDetails.fullName': regex },
-        { 'nominatorDetails.email': regex },
-        { 'nominatorDetails.communicationEmail': regex },
-        { 'nominatorDetails.contactNumber': regex },
-        { 'nominatorDetails.organization': regex },
-        { 'nominee.nomineeName': regex },
-        { 'nominee.organization': regex },
-        { 'selfNomination.uniqueIdea': regex },
-      ];
-    }
-
-    const [deadlines, fetchedAnonymous, fetchedSpeakers] = await Promise.all([
-      getRegistrationDeadlines(),
-      type === 'all' || type === 'anonymous'
-        ? AnonymousVoice.find(avQuery).select('-submissionMeta -recordedSpeechMeta').sort({ createdAt: -1 }).lean()
-        : Promise.resolve([]),
-      type === 'all' || type === 'speaker'
-        ? SpeakerNomination.find(snQuery).select('-submissionMeta').sort({ createdAt: -1 }).lean()
-        : Promise.resolve([]),
-    ]);
-
-    anonymousList = fetchedAnonymous;
-    speakerList = fetchedSpeakers;
+    const isSummary = format !== 'csv' && (summary === '1' || summary === 'true');
+    const dashboard = await loadAdminDashboardPayload({
+      type,
+      status,
+      search,
+      summary: isSummary,
+    });
 
     if (format === 'csv') {
       res.setHeader('Content-Type', 'text/csv');
@@ -197,11 +265,11 @@ export async function getAdminSubmissions(req, res, next) {
 
       let csv = 'Type,ID,Name,Email,Contact,Status,Created At,Details\n';
 
-      anonymousList.forEach((row) => {
+      dashboard.data.anonymousVoices.forEach((row) => {
         csv += `"Anonymous Voice","${row._id || row.id}","${row.fullName}","${row.email}","${row.contactNumber}","${row.status}","${row.createdAt}","${(row.talkTitle || '').replace(/"/g, '""')}"\n`;
       });
 
-      speakerList.forEach((row) => {
+      dashboard.data.speakerNominations.forEach((row) => {
         const nominator = row.nominatorDetails || {};
         const subject = row.isSelfNomination ? 'Self Nomination' : `Nominee: ${row.nominee?.nomineeName || 'N/A'}`;
         csv += `"Speaker Nomination","${row._id || row.id}","${nominator.fullName}","${nominator.email}","${nominator.contactNumber}","${row.status}","${row.createdAt}","${subject.replace(/"/g, '""')}"\n`;
@@ -212,17 +280,36 @@ export async function getAdminSubmissions(req, res, next) {
 
     return res.status(200).json({
       success: true,
-      counts: {
-        anonymousVoices: anonymousList.length,
-        speakerNominations: speakerList.length,
-        total: anonymousList.length + speakerList.length,
-      },
-      deadlines,
-      data: {
-        anonymousVoices: anonymousList,
-        speakerNominations: speakerList,
-      },
+      ...dashboard,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * GET /api/admin/submissions/:type/:id
+ * Loads full details for a single submission when opening the review modal
+ */
+export async function getAdminSubmissionDetail(req, res, next) {
+  try {
+    const { type, id } = req.params;
+    await connectDB();
+
+    let item = null;
+    if (type === 'anonymous') {
+      item = await AnonymousVoice.findById(id).select('-submissionMeta -recordedSpeechMeta').lean();
+    } else if (type === 'speaker') {
+      item = await SpeakerNomination.findById(id).select('-submissionMeta').lean();
+    } else {
+      return res.status(400).json({ success: false, message: 'Invalid type parameter' });
+    }
+
+    if (!item) {
+      return res.status(404).json({ success: false, message: 'Submission not found' });
+    }
+
+    return res.status(200).json({ success: true, data: item });
   } catch (err) {
     next(err);
   }
@@ -269,5 +356,6 @@ export async function updateSubmissionStatus(req, res, next) {
 export default {
   requireAdminAuth,
   getAdminSubmissions,
+  getAdminSubmissionDetail,
   updateSubmissionStatus,
 };

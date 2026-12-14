@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 const GOOGLE_SHEETS = [
   {
@@ -149,6 +149,8 @@ function toUtcIso(value) {
 export default function AdminSubmissions() {
   const [password, setPassword] = useState('');
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [authError, setAuthError] = useState(null);
 
   const [activeTab, setActiveTab] = useState('anonymous'); // 'anonymous' | 'speaker'
@@ -156,8 +158,10 @@ export default function AdminSubmissions() {
   const [counts, setCounts] = useState({ anonymousVoices: 0, speakerNominations: 0, total: 0 });
   const [statusFilter, setStatusFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const detailCacheRef = useRef({});
   const [deadlines, setDeadlines] = useState({
     anonymousVoicesDeadline: '',
     speakerNominationDeadline: '',
@@ -168,32 +172,40 @@ export default function AdminSubmissions() {
   const [deadlineMessage, setDeadlineMessage] = useState(null);
   const [statusError, setStatusError] = useState(null);
 
+  const applyDashboardPayload = (payload) => {
+    setSubmissions(payload.data);
+    setCounts(payload.counts);
+    setDeadlines({
+      anonymousVoicesDeadline: toLocalDateTime(payload.deadlines.anonymousVoicesDeadline),
+      speakerNominationDeadline: toLocalDateTime(payload.deadlines.speakerNominationDeadline),
+      anonymousVoicesOpen: payload.deadlines.anonymousVoicesOpen,
+      speakerNominationOpen: payload.deadlines.speakerNominationOpen,
+    });
+  };
+
   const fetchSubmissions = async (showError = false) => {
     setIsLoading(true);
     setAuthError(null);
     try {
-      const res = await fetch('/api/admin/submissions', {
+      const res = await fetch('/api/admin/submissions?summary=1', {
         credentials: 'include',
       });
 
       const data = await res.json();
 
+      if (res.status === 401) {
+        setIsAuthenticated(false);
+        throw new Error(data.message || 'Admin session expired. Please sign in again.');
+      }
+
       if (!res.ok || !data.success) {
         throw new Error(data.message || 'Could not load submissions.');
       }
 
-      setSubmissions(data.data);
-      setCounts(data.counts);
-      setDeadlines({
-        anonymousVoicesDeadline: toLocalDateTime(data.deadlines.anonymousVoicesDeadline),
-        speakerNominationDeadline: toLocalDateTime(data.deadlines.speakerNominationDeadline),
-        anonymousVoicesOpen: data.deadlines.anonymousVoicesOpen,
-        speakerNominationOpen: data.deadlines.speakerNominationOpen,
-      });
+      applyDashboardPayload(data);
       setIsAuthenticated(true);
     } catch (err) {
       if (showError) setAuthError(err.message);
-      setIsAuthenticated(false);
     } finally {
       setIsLoading(false);
     }
@@ -201,34 +213,65 @@ export default function AdminSubmissions() {
 
   useEffect(() => {
     let active = true;
-    fetch('/api/admin/submissions', { credentials: 'include' })
+    fetch('/api/admin/submissions?summary=1', { credentials: 'include' })
       .then(async (res) => {
         const data = await res.json();
-        if (!active || res.status === 401) return;
+        if (!active) return;
+        if (res.status === 401) {
+          setIsAuthenticated(false);
+          return;
+        }
         if (!res.ok || !data.success) {
           throw new Error(data.message || 'Could not verify the admin session.');
         }
-        setSubmissions(data.data);
-        setCounts(data.counts);
-        setDeadlines({
-          anonymousVoicesDeadline: toLocalDateTime(data.deadlines.anonymousVoicesDeadline),
-          speakerNominationDeadline: toLocalDateTime(data.deadlines.speakerNominationDeadline),
-          anonymousVoicesOpen: data.deadlines.anonymousVoicesOpen,
-          speakerNominationOpen: data.deadlines.speakerNominationOpen,
-        });
+        applyDashboardPayload(data);
         setIsAuthenticated(true);
       })
       .catch((err) => {
         if (active) setAuthError(err.message || 'Could not verify the admin session.');
       })
       .finally(() => {
-        if (active) setIsLoading(false);
+        if (active) setIsCheckingSession(false);
       });
 
     return () => {
       active = false;
     };
   }, []);
+
+  const handleOpenDetail = async (item) => {
+    const id = item._id || item.id;
+    const cacheKey = `${activeTab}:${id}`;
+    const cached = detailCacheRef.current[cacheKey];
+
+    if (cached) {
+      setSelectedItem(cached);
+      setIsLoadingDetail(false);
+      return;
+    }
+
+    setSelectedItem(item);
+    setIsLoadingDetail(true);
+
+    try {
+      const res = await fetch(`/api/admin/submissions/${activeTab}/${id}`, {
+        credentials: 'include',
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        throw new Error(result.message || 'Could not load full application details.');
+      }
+
+      detailCacheRef.current[cacheKey] = result.data;
+      setSelectedItem((current) =>
+        current && (current._id || current.id) === id ? result.data : current
+      );
+    } catch {
+      // Keep summary fields visible if detail fetch fails
+    } finally {
+      setIsLoadingDetail(false);
+    }
+  };
 
   useEffect(() => {
     if (!selectedItem) return undefined;
@@ -244,26 +287,35 @@ export default function AdminSubmissions() {
     };
   }, [selectedItem]);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    setIsLoading(true);
+    setIsAuthenticating(true);
     setAuthError(null);
-    fetch('/api/admin/login', {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: password.trim() }),
-    })
-      .then(async (res) => {
-        const result = await res.json();
-        if (!res.ok || !result.success) {
-          throw new Error(result.message || 'Could not sign in.');
-        }
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: password.trim() }),
+      });
+      const result = await res.json();
+      if (!res.ok || !result.success) {
+        throw new Error(result.message || 'Could not sign in.');
+      }
+
+      if (result.data && result.counts && result.deadlines) {
+        applyDashboardPayload(result);
         setPassword('');
+        setIsAuthenticated(true);
+      } else {
         await fetchSubmissions(true);
-      })
-      .catch((err) => setAuthError(err.message || 'Could not sign in.'))
-      .finally(() => setIsLoading(false));
+        setPassword('');
+      }
+    } catch (err) {
+      setAuthError(err.message || 'Could not sign in.');
+    } finally {
+      setIsAuthenticating(false);
+    }
   };
 
   const handleSaveDeadlines = async (e) => {
@@ -339,6 +391,13 @@ export default function AdminSubmissions() {
       if (!res.ok || !result.success) {
         throw new Error(result.message || 'Could not update submission status.');
       }
+      const cacheKey = `${type}:${id}`;
+      if (detailCacheRef.current[cacheKey]) {
+        detailCacheRef.current[cacheKey] = {
+          ...detailCacheRef.current[cacheKey],
+          status: newStatus,
+        };
+      }
       setSelectedItem((prev) => (prev ? { ...prev, status: newStatus } : null));
       const listKey = type === 'anonymous' ? 'anonymousVoices' : 'speakerNominations';
       setSubmissions((prev) => ({
@@ -409,6 +468,17 @@ export default function AdminSubmissions() {
     });
   }, [activeTab, submissions, statusFilter, searchQuery]);
 
+  if (!isAuthenticated && isCheckingSession) {
+    return (
+      <div className="w-full min-h-[78vh] bg-[#070707] text-[#F5F5F2] flex items-center justify-center px-4 py-12 font-sans">
+        <div className="flex items-center gap-3 text-sm text-[#A0A0A8]">
+          <span className="w-2 h-2 rounded-full bg-[#E62B1E] animate-pulse" />
+          <span>Loading admin portal…</span>
+        </div>
+      </div>
+    );
+  }
+
   if (!isAuthenticated) {
     return (
       <div className="w-full min-h-[78vh] bg-[#070707] text-[#F5F5F2] flex items-center justify-center px-4 py-12 font-sans">
@@ -445,10 +515,10 @@ export default function AdminSubmissions() {
             </div>
             <button
               type="submit"
-              disabled={isLoading || !password}
+              disabled={isAuthenticating || !password}
               className="w-full bg-[#E62B1E] hover:bg-[#CF241B] text-white font-semibold text-sm py-3.5 transition-colors cursor-pointer disabled:opacity-50"
             >
-              {isLoading ? 'Authenticating...' : 'Sign In to Review Submissions'}
+              {isAuthenticating ? 'Signing in...' : 'Sign In to Review Submissions'}
             </button>
           </form>
         </div>
@@ -491,13 +561,13 @@ export default function AdminSubmissions() {
             </button>
             <button
               onClick={() => {
+                detailCacheRef.current = {};
+                setIsAuthenticated(false);
+                setSubmissions({ anonymousVoices: [], speakerNominations: [] });
                 fetch('/api/admin/logout', {
                   method: 'POST',
                   credentials: 'include',
-                }).finally(() => {
-                  setIsAuthenticated(false);
-                  setSubmissions({ anonymousVoices: [], speakerNominations: [] });
-                });
+                }).catch(() => {});
               }}
               className="inline-flex items-center gap-2 text-xs text-[#9A9AA2] hover:text-white font-semibold px-3 py-2 cursor-pointer"
             >
@@ -730,7 +800,13 @@ export default function AdminSubmissions() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#1F1F1F]">
-              {currentList.length === 0 ? (
+              {isLoading && currentList.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-12 text-center">
+                    <p className="text-sm text-[#D0D0D4]">Loading submissions…</p>
+                  </td>
+                </tr>
+              ) : currentList.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-12 text-center">
                     <div className="mx-auto w-11 h-11 flex items-center justify-center rounded-full bg-white/[0.04] text-[#777780] mb-3">
@@ -787,7 +863,7 @@ export default function AdminSubmissions() {
                       </td>
                       <td className="px-5 py-4 text-right">
                         <button
-                          onClick={() => setSelectedItem(item)}
+                          onClick={() => handleOpenDetail(item)}
                           className="inline-flex items-center gap-2 bg-white/[0.05] hover:bg-white/10 border border-white/10 text-white px-3.5 py-2 rounded text-xs font-medium transition-colors cursor-pointer"
                         >
                           View application <span aria-hidden="true">↗</span>
@@ -845,6 +921,12 @@ export default function AdminSubmissions() {
               </header>
 
               <div className="px-5 sm:px-8 py-6">
+                {isLoadingDetail && (
+                  <p className="text-xs text-[#8E8E96] mb-4 flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#FF554F] animate-pulse" />
+                    Loading full application details…
+                  </p>
+                )}
                 <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-6">
                   <div className="space-y-5">
                     {getSubmissionSections(selectedItem, activeTab).map((section) => (
