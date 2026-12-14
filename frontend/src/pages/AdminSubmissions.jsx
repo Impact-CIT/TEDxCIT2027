@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 
 const GOOGLE_SHEETS = [
   {
@@ -168,16 +168,11 @@ export default function AdminSubmissions() {
   const [deadlineMessage, setDeadlineMessage] = useState(null);
   const [statusError, setStatusError] = useState(null);
 
-  const fetchSubmissions = async (showError = false, overrides = {}) => {
+  const fetchSubmissions = async (showError = false) => {
     setIsLoading(true);
     setAuthError(null);
     try {
-      const query = new URLSearchParams({
-        status: overrides.status ?? statusFilter,
-        search: overrides.search ?? searchQuery,
-      });
-
-      const res = await fetch(`/api/admin/submissions?${query.toString()}`, {
+      const res = await fetch('/api/admin/submissions', {
         credentials: 'include',
       });
 
@@ -345,7 +340,13 @@ export default function AdminSubmissions() {
         throw new Error(result.message || 'Could not update submission status.');
       }
       setSelectedItem((prev) => (prev ? { ...prev, status: newStatus } : null));
-      await fetchSubmissions(true);
+      const listKey = type === 'anonymous' ? 'anonymousVoices' : 'speakerNominations';
+      setSubmissions((prev) => ({
+        ...prev,
+        [listKey]: prev[listKey].map((entry) =>
+          (entry._id || entry.id) === id ? { ...entry, status: newStatus } : entry
+        ),
+      }));
     } catch (err) {
       setStatusError(err.message || 'Failed to update submission status.');
     }
@@ -371,6 +372,42 @@ export default function AdminSubmissions() {
       })
       .catch((err) => alert('CSV Export failed: ' + err.message));
   };
+
+  const currentList = useMemo(() => {
+    const source =
+      activeTab === 'anonymous' ? submissions.anonymousVoices : submissions.speakerNominations;
+    const normalizedSearch = searchQuery.trim().toLowerCase();
+
+    return source.filter((item) => {
+      if (statusFilter !== 'all' && (item.status || 'submitted') !== statusFilter) {
+        return false;
+      }
+      if (!normalizedSearch) return true;
+
+      const fields =
+        activeTab === 'anonymous'
+          ? [
+              item.fullName,
+              item.email,
+              item.communicationEmail,
+              item.contactNumber,
+              item.department,
+              item.talkTitle,
+            ]
+          : [
+              item.nominatorDetails?.fullName,
+              item.nominatorDetails?.email,
+              item.nominatorDetails?.communicationEmail,
+              item.nominatorDetails?.contactNumber,
+              item.nominatorDetails?.organization,
+              item.nominee?.nomineeName,
+              item.nominee?.organization,
+              item.selfNomination?.uniqueIdea,
+            ];
+
+      return fields.some((val) => val && String(val).toLowerCase().includes(normalizedSearch));
+    });
+  }, [activeTab, submissions, statusFilter, searchQuery]);
 
   if (!isAuthenticated) {
     return (
@@ -418,9 +455,6 @@ export default function AdminSubmissions() {
       </div>
     );
   }
-
-  const currentList =
-    activeTab === 'anonymous' ? submissions.anonymousVoices : submissions.speakerNominations;
 
   return (
     <div className="w-full min-h-screen bg-[#070707] text-[#F5F5F2] font-sans py-10 px-4 sm:px-6 lg:px-10">
@@ -640,19 +674,14 @@ export default function AdminSubmissions() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && fetchSubmissions(true)}
-              placeholder="Search by name, email, talk title, or nominee"
+              placeholder="Search by name, email, phone, talk title, or nominee"
               className="w-full bg-[#101010] border border-white/10 text-white pl-10 pr-4 py-3 text-sm focus:border-white/25 focus:outline-none"
             />
           </div>
           <div className="flex items-center gap-2">
             <select
               value={statusFilter}
-              onChange={(e) => {
-                const nextStatus = e.target.value;
-                setStatusFilter(nextStatus);
-                fetchSubmissions(true, { status: nextStatus });
-              }}
+              onChange={(e) => setStatusFilter(e.target.value)}
               className="bg-[#101010] border border-white/10 text-white px-4 py-3 text-xs cursor-pointer"
             >
               <option value="all">All Statuses</option>
@@ -660,11 +689,24 @@ export default function AdminSubmissions() {
               <option value="shortlisted">Shortlisted</option>
               <option value="rejected">Rejected</option>
             </select>
+            {(searchQuery || statusFilter !== 'all') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setStatusFilter('all');
+                }}
+                className="bg-white/[0.04] hover:bg-white/10 border border-white/10 text-[#A0A0A8] hover:text-white text-xs font-semibold px-4 py-3 cursor-pointer transition-colors"
+              >
+                Clear
+              </button>
+            )}
             <button
+              type="button"
               onClick={() => fetchSubmissions(true)}
               className="bg-white/[0.06] hover:bg-white/10 border border-white/10 text-white text-xs font-semibold px-4 py-3 cursor-pointer transition-colors"
             >
-              Apply filters
+              Refresh
             </button>
           </div>
         </div>

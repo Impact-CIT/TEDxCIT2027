@@ -143,7 +143,6 @@ export async function getAdminSubmissions(req, res, next) {
     const { type = 'all', status = 'all', search = '', format = 'json' } = req.query;
 
     await connectDB();
-    const deadlines = await getRegistrationDeadlines();
 
     let anonymousList = [];
     let speakerList = [];
@@ -159,10 +158,19 @@ export async function getAdminSubmissions(req, res, next) {
     if (search) {
       const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const regex = new RegExp(escapedSearch, 'i');
-      avQuery.$or = [{ fullName: regex }, { email: regex }, { talkTitle: regex }];
+      avQuery.$or = [
+        { fullName: regex },
+        { email: regex },
+        { communicationEmail: regex },
+        { contactNumber: regex },
+        { department: regex },
+        { talkTitle: regex },
+      ];
       snQuery.$or = [
         { 'nominatorDetails.fullName': regex },
         { 'nominatorDetails.email': regex },
+        { 'nominatorDetails.communicationEmail': regex },
+        { 'nominatorDetails.contactNumber': regex },
         { 'nominatorDetails.organization': regex },
         { 'nominee.nomineeName': regex },
         { 'nominee.organization': regex },
@@ -170,13 +178,18 @@ export async function getAdminSubmissions(req, res, next) {
       ];
     }
 
-    if (type === 'all' || type === 'anonymous') {
-      anonymousList = await AnonymousVoice.find(avQuery).sort({ createdAt: -1 }).lean();
-    }
+    const [deadlines, fetchedAnonymous, fetchedSpeakers] = await Promise.all([
+      getRegistrationDeadlines(),
+      type === 'all' || type === 'anonymous'
+        ? AnonymousVoice.find(avQuery).select('-submissionMeta -recordedSpeechMeta').sort({ createdAt: -1 }).lean()
+        : Promise.resolve([]),
+      type === 'all' || type === 'speaker'
+        ? SpeakerNomination.find(snQuery).select('-submissionMeta').sort({ createdAt: -1 }).lean()
+        : Promise.resolve([]),
+    ]);
 
-    if (type === 'all' || type === 'speaker') {
-      speakerList = await SpeakerNomination.find(snQuery).sort({ createdAt: -1 }).lean();
-    }
+    anonymousList = fetchedAnonymous;
+    speakerList = fetchedSpeakers;
 
     if (format === 'csv') {
       res.setHeader('Content-Type', 'text/csv');
