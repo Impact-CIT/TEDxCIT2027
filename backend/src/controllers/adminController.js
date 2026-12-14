@@ -163,7 +163,10 @@ export async function getAdminSubmissions(req, res, next) {
       snQuery.$or = [
         { 'nominatorDetails.fullName': regex },
         { 'nominatorDetails.email': regex },
+        { 'nominatorDetails.organization': regex },
         { 'nominee.nomineeName': regex },
+        { 'nominee.organization': regex },
+        { 'selfNomination.uniqueIdea': regex },
       ];
     }
 

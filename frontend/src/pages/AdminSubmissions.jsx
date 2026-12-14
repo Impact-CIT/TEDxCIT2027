@@ -168,13 +168,13 @@ export default function AdminSubmissions() {
   const [deadlineMessage, setDeadlineMessage] = useState(null);
   const [statusError, setStatusError] = useState(null);
 
-  const fetchSubmissions = async (showError = false) => {
+  const fetchSubmissions = async (showError = false, overrides = {}) => {
     setIsLoading(true);
     setAuthError(null);
     try {
       const query = new URLSearchParams({
-        status: statusFilter,
-        search: searchQuery,
+        status: overrides.status ?? statusFilter,
+        search: overrides.search ?? searchQuery,
       });
 
       const res = await fetch(`/api/admin/submissions?${query.toString()}`, {
@@ -641,7 +641,7 @@ export default function AdminSubmissions() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && fetchSubmissions(true)}
-              placeholder="Search by name, email, or talk title"
+              placeholder="Search by name, email, talk title, or nominee"
               className="w-full bg-[#101010] border border-white/10 text-white pl-10 pr-4 py-3 text-sm focus:border-white/25 focus:outline-none"
             />
           </div>
@@ -649,8 +649,9 @@ export default function AdminSubmissions() {
             <select
               value={statusFilter}
               onChange={(e) => {
-                setStatusFilter(e.target.value);
-                setTimeout(() => fetchSubmissions(true), 50);
+                const nextStatus = e.target.value;
+                setStatusFilter(nextStatus);
+                fetchSubmissions(true, { status: nextStatus });
               }}
               className="bg-[#101010] border border-white/10 text-white px-4 py-3 text-xs cursor-pointer"
             >

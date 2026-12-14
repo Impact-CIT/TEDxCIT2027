@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 
 const DRAFT_STORAGE_KEY = 'tedx_draft_speaker_nomination';
-const APPLICATIONS_CLOSED = true;
 
 export default function SpeakerNomination() {
   const [formData, setFormData] = useState({
@@ -40,35 +39,29 @@ export default function SpeakerNomination() {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [draftSavedTime, setDraftSavedTime] = useState(null);
-  const [registrationDeadline, setRegistrationDeadline] = useState(null);
-  const [deadlineFormatted, setDeadlineFormatted] = useState(null);
-  const [registrationEnabled, setRegistrationEnabled] = useState(!APPLICATIONS_CLOSED);
-  const [deadlineLoaded, setDeadlineLoaded] = useState(APPLICATIONS_CLOSED);
-  const [deadlineLoadError, setDeadlineLoadError] = useState(null);
+  const [registrationEnabled, setRegistrationEnabled] = useState(true);
+  const [configLoaded, setConfigLoaded] = useState(false);
+  const [configLoadError, setConfigLoadError] = useState(null);
 
   const isSelf = formData.areYouNominatingYourself === 'Yes';
-  const isPastDeadline = deadlineLoaded && registrationDeadline && new Date() > new Date(registrationDeadline);
 
   useEffect(() => {
-    if (APPLICATIONS_CLOSED) return undefined;
     let active = true;
     fetch('/api/speak/config')
       .then(async (response) => {
         const result = await response.json();
         if (!response.ok || !result.success) {
-          throw new Error(result.message || 'Could not load registration deadline.');
+          throw new Error(result.message || 'Could not load registration settings.');
         }
         if (active) {
-          setRegistrationDeadline(result.data.speakerNominationDeadline);
-          setDeadlineFormatted(result.data.speakerNominationDeadlineFormatted);
           setRegistrationEnabled(result.data.speakerNominationEnabled === true);
         }
       })
       .catch((err) => {
-        if (active) setDeadlineLoadError(err.message || 'Could not load registration deadline.');
+        if (active) setConfigLoadError(err.message || 'Could not load registration settings.');
       })
       .finally(() => {
-        if (active) setDeadlineLoaded(true);
+        if (active) setConfigLoaded(true);
       });
     return () => { active = false; };
   }, []);
@@ -181,13 +174,8 @@ export default function SpeakerNomination() {
     e.preventDefault();
     setServerError(null);
 
-    if (!deadlineLoaded || deadlineLoadError) {
-      setServerError(deadlineLoadError || 'Registration settings are still loading. Please try again.');
-      return;
-    }
-
-    if (isPastDeadline) {
-      setServerError(`Speaker nominations closed on ${deadlineFormatted} IST.`);
+    if (!configLoaded || configLoadError) {
+      setServerError(configLoadError || 'Registration settings are still loading. Please try again.');
       return;
     }
 
@@ -272,16 +260,16 @@ export default function SpeakerNomination() {
     }
   };
 
-  if (APPLICATIONS_CLOSED || (deadlineLoaded && (!registrationEnabled || deadlineLoadError))) {
+  if (configLoaded && (!registrationEnabled || configLoadError)) {
     return (
       <div className="w-full min-h-[70vh] bg-[#000000] text-[#F5F5F2] flex items-center justify-center px-4 py-16 font-sans">
         <div className="max-w-xl w-full border border-[#262626] bg-[#0A0A0A] p-8 sm:p-12 text-center">
           <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#FF554F] mb-3">TEDxCIT 2027 · Speaker Nomination</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3">
-            {deadlineLoadError ? 'Nominations unavailable' : 'The application form is currently closed'}
+            {configLoadError ? 'Nominations unavailable' : 'The application form is currently closed'}
           </h1>
           <p className="text-sm leading-relaxed text-[#A0A0A8] mb-7">
-            {deadlineLoadError || 'Speaker registrations for this cycle are now over. Please contact the organiser if you have any queries or need further assistance.'}
+            {configLoadError || 'Speaker registrations for this cycle are now over. Please contact the organiser if you have any queries or need further assistance.'}
           </p>
           <button
             type="button"
@@ -367,30 +355,17 @@ export default function SpeakerNomination() {
             TEDxChennai Institute of Technology is back! Every individual holds an unexplored idea, an untold story, and a potential waiting to be discovered. TEDxChennai Institute of Technology returns on 11th February with the theme <span className="text-white font-medium">The Untapped</span>. We invite you to nominate a speaker whose voice carries purpose, whose journey sparks curiosity, and whose ideas have the potential to challenge perspectives and open doors to new possibilities.
           </p>
           <div className="mt-5 pt-4 border-t border-[#1F1F1F] text-xs font-mono">
-            {!deadlineLoaded ? (
-              <span className="text-[#A0A0A5]">CHECKING DEADLINE</span>
-            ) : isPastDeadline ? (
-              <span className="text-[#E62B1E] font-bold">NOMINATIONS CLOSED: {deadlineFormatted} IST</span>
-            ) : deadlineFormatted ? (
-              <span className="text-[#A0A0A5]">Registration deadline: <span className="text-[#E62B1E] font-bold">{deadlineFormatted} IST</span></span>
+            {!configLoaded ? (
+              <span className="text-[#A0A0A5]">CHECKING STATUS</span>
             ) : (
               <span className="text-emerald-400">NOMINATIONS OPEN</span>
             )}
           </div>
         </div>
 
-        {deadlineLoadError && (
+        {configLoadError && (
           <div className="bg-[#E62B1E]/15 border border-[#E62B1E] p-5 mb-8 text-white">
-            <p className="text-sm">{deadlineLoadError} Refresh the page before submitting.</p>
-          </div>
-        )}
-
-        {isPastDeadline && (
-          <div className="bg-[#E62B1E]/10 border border-[#E62B1E] p-6 mb-8 text-center">
-            <h3 className="text-white font-bold text-lg uppercase tracking-wide mb-2">Nominations Closed</h3>
-            <p className="text-[#A0A0A5] text-sm">
-              Speaker nominations closed on {deadlineFormatted} IST. New nominations are currently closed.
-            </p>
+            <p className="text-sm">{configLoadError} Refresh the page before submitting.</p>
           </div>
         )}
 
@@ -816,9 +791,9 @@ export default function SpeakerNomination() {
 
             <button
               type="submit"
-              disabled={isSubmitting || !deadlineLoaded || deadlineLoadError || isPastDeadline}
+              disabled={isSubmitting || !configLoaded || configLoadError}
               className={`w-full sm:w-auto inline-flex items-center justify-center gap-3 bg-[#E62B1E] hover:bg-[#c5231a] active:bg-[#a81c14] text-white font-bold text-xs uppercase tracking-[0.16em] px-10 py-4.5 transition-all shadow-lg shadow-[#E62B1E]/20 cursor-pointer ${
-                isSubmitting || !deadlineLoaded || deadlineLoadError || isPastDeadline ? 'opacity-50 cursor-not-allowed' : ''
+                isSubmitting || !configLoaded || configLoadError ? 'opacity-50 cursor-not-allowed' : ''
               }`}
             >
               {isSubmitting ? (
