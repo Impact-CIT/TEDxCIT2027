@@ -28,7 +28,6 @@ import SpeakerNomination from './pages/SpeakerNomination';
 import AdminSubmissions from './pages/AdminSubmissions';
 import DelegateRegistration from './pages/DelegateRegistration';
 import DelegateNoticeModal from './components/modals/DelegateNoticeModal';
-import ApplyToSpeakModal from './components/ApplyToSpeakModal';
 
 // Set to true to show the sponsors scrollbar / marquee section on the home page
 const SHOW_SPONSORS_SECTION = false;
@@ -45,10 +44,11 @@ function getNormalizedPath() {
 export default function App() {
   const [currentPath, setCurrentPath] = useState(getNormalizedPath);
   const [isDelegateModalOpen, setIsDelegateModalOpen] = useState(false);
-  const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
 
   const handleApplyToSpeak = () => {
-    setIsApplyModalOpen(true);
+    window.history.pushState({}, '', '/apply/speaker-nomination');
+    window.dispatchEvent(new Event('popstate'));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Listen to popstate, history navigation, and delegate pass notice modal
@@ -92,18 +92,18 @@ export default function App() {
   // Render the appropriate main content based on URL route
   const renderContent = () => {
     switch (currentPath) {
-      // 1. Apply to Speak Flow Native Pages (Directly opens Anonymous Voices form)
+      // 1. Apply to Speak Flow Native Pages (Speaker Nomination open; Anonymous Voices closed)
       case '/apply/anonymous-voices':
       case '/apply-to-speak/anonymous-voices':
       case '/anonymous-voices':
-      case '/apply-to-speak':
-      case '/apply':
         return <AnonymousVoices />;
 
       case '/apply/speaker-nomination':
       case '/apply-to-speak/speaker-nomination':
       case '/speaker-nomination':
       case '/nominate-speaker':
+      case '/apply-to-speak':
+      case '/apply':
         return <SpeakerNomination />;
 
       // 2. Admin Curation Portal
@@ -228,15 +228,10 @@ export default function App() {
         <Footer />
       </div>
 
-      {/* Delegate Passes Notice Modal (Informs users passes are not open yet & directs to Anonymous Voices) */}
+      {/* Delegate Passes Notice Modal (Informs users passes are not open yet) */}
       <DelegateNoticeModal
         isOpen={isDelegateModalOpen}
         onClose={() => setIsDelegateModalOpen(false)}
-      />
-
-      <ApplyToSpeakModal
-        isOpen={isApplyModalOpen}
-        onClose={() => setIsApplyModalOpen(false)}
       />
     </div>
   );
