@@ -4,6 +4,92 @@ import { connectDB } from '../config/db.js';
 import AnonymousVoice from '../models/AnonymousVoice.js';
 import SpeakerNomination from '../models/SpeakerNomination.js';
 import { getRegistrationDeadlines } from '../services/registrationDeadlines.js';
+import { anonymousVoiceRow, speakerNominationRow } from '../services/googleSheetsSync.js';
+
+const ANONYMOUS_CSV_HEADERS = [
+  'Submission ID',
+  'Submitted At',
+  'Status',
+  'Full Name',
+  'Student Email',
+  'Contact Number',
+  'Communication Email',
+  'Social Links',
+  'Institution',
+  'Graduation Year',
+  'Department',
+  'Section',
+  'Talk Title',
+  'Core Message',
+  'Unique Perspective',
+  'Vision & Future Impact',
+  'Theme Relevance',
+  'Criticism & Response',
+  'Talk Structure',
+  'Recorded Video URL',
+];
+
+const SPEAKER_CSV_HEADERS = [
+  'Submission ID',
+  'Submitted At',
+  'Status',
+  'Nomination Type',
+  'Nominator Name',
+  'Nominator Email',
+  'Nominator Contact',
+  'Nominator Communication Email',
+  'Work Status',
+  'Current Profession',
+  'Nominator Organization',
+  'Speaker / Nominee Name',
+  'Nominee Qualification',
+  'Speaker / Nominee Organization',
+  'Biography',
+  'Social Links',
+  'Media Links',
+  'Talk Idea / Unique Perspective',
+  'Audience Takeaways',
+];
+
+function escapeCsvCell(value) {
+  if (value === null || value === undefined) return '""';
+  const text = String(value)
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/"/g, '""')
+    .trim();
+  return `"${text}"`;
+}
+
+function buildCsvContent(type, data) {
+  const rows = [];
+
+  if (type === 'anonymous') {
+    rows.push(ANONYMOUS_CSV_HEADERS);
+    data.anonymousVoices.forEach((doc) => rows.push(anonymousVoiceRow(doc)));
+  } else if (type === 'speaker') {
+    rows.push(SPEAKER_CSV_HEADERS);
+    data.speakerNominations.forEach((doc) => rows.push(speakerNominationRow(doc)));
+  } else {
+    const anonymousExtraHeaders = ANONYMOUS_CSV_HEADERS.slice(3);
+    const speakerExtraHeaders = SPEAKER_CSV_HEADERS.slice(3);
+    rows.push(['Form Type', 'Submission ID', 'Submitted At', 'Status', ...anonymousExtraHeaders, ...speakerExtraHeaders]);
+
+    const emptyAnonymousExtra = anonymousExtraHeaders.map(() => '');
+    const emptySpeakerExtra = speakerExtraHeaders.map(() => '');
+
+    data.anonymousVoices.forEach((doc) => {
+      const cells = anonymousVoiceRow(doc);
+      rows.push(['Anonymous Voices', ...cells.slice(0, 3), ...cells.slice(3), ...emptySpeakerExtra]);
+    });
+
+    data.speakerNominations.forEach((doc) => {
+      const cells = speakerNominationRow(doc);
+      rows.push(['Speaker Nomination', ...cells.slice(0, 3), ...emptyAnonymousExtra, ...cells.slice(3)]);
+    });
+  }
+
+  return '\uFEFF' + rows.map((row) => row.map(escapeCsvCell).join(',')).join('\r\n');
+}
 
 const ADMIN_SESSION_COOKIE = 'tedx_admin_session';
 const ADMIN_SESSION_TTL_SECONDS = 10 * 24 * 60 * 60; // 10 days
@@ -260,22 +346,17 @@ export async function getAdminSubmissions(req, res, next) {
     });
 
     if (format === 'csv') {
-      res.setHeader('Content-Type', 'text/csv');
-      res.setHeader('Content-Disposition', `attachment; filename=tedx-submissions-${Date.now()}.csv`);
+      const exportType = type === 'anonymous' || type === 'speaker' ? type : 'all';
+      const filenamePrefix =
+        exportType === 'anonymous'
+          ? 'anonymous-voices-submissions'
+          : exportType === 'speaker'
+          ? 'speaker-nominations-submissions'
+          : 'tedx-all-submissions';
 
-      let csv = 'Type,ID,Name,Email,Contact,Status,Created At,Details\n';
-
-      dashboard.data.anonymousVoices.forEach((row) => {
-        csv += `"Anonymous Voice","${row._id || row.id}","${row.fullName}","${row.email}","${row.contactNumber}","${row.status}","${row.createdAt}","${(row.talkTitle || '').replace(/"/g, '""')}"\n`;
-      });
-
-      dashboard.data.speakerNominations.forEach((row) => {
-        const nominator = row.nominatorDetails || {};
-        const subject = row.isSelfNomination ? 'Self Nomination' : `Nominee: ${row.nominee?.nomineeName || 'N/A'}`;
-        csv += `"Speaker Nomination","${row._id || row.id}","${nominator.fullName}","${nominator.email}","${nominator.contactNumber}","${row.status}","${row.createdAt}","${subject.replace(/"/g, '""')}"\n`;
-      });
-
-      return res.send(csv);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', `attachment; filename=${filenamePrefix}-${Date.now()}.csv`);
+      return res.send(buildCsvContent(exportType, dashboard.data));
     }
 
     return res.status(200).json({

@@ -411,8 +411,11 @@ export default function AdminSubmissions() {
     }
   };
 
-  const handleExportCSV = () => {
-    const url = `/api/admin/submissions?format=csv&status=${statusFilter}&search=${encodeURIComponent(searchQuery)}`;
+  const [isExporting, setIsExporting] = useState(null);
+
+  const handleExportCSV = (exportType = activeTab) => {
+    setIsExporting(exportType);
+    const url = `/api/admin/submissions?format=csv&type=${exportType}&status=${statusFilter}&search=${encodeURIComponent(searchQuery)}`;
     fetch(url, {
       credentials: 'include',
     })
@@ -422,14 +425,22 @@ export default function AdminSubmissions() {
       })
       .then((blob) => {
         const downloadUrl = window.URL.createObjectURL(blob);
+        const prefix =
+          exportType === 'anonymous'
+            ? 'anonymous-voices-submissions'
+            : exportType === 'speaker'
+            ? 'speaker-nominations-submissions'
+            : 'tedx-all-submissions';
         const a = document.createElement('a');
         a.href = downloadUrl;
-        a.download = `tedx-cit-submissions-${Date.now()}.csv`;
+        a.download = `${prefix}-${Date.now()}.csv`;
         document.body.appendChild(a);
         a.click();
         a.remove();
+        window.URL.revokeObjectURL(downloadUrl);
       })
-      .catch((err) => alert('CSV Export failed: ' + err.message));
+      .catch((err) => alert('CSV Export failed: ' + err.message))
+      .finally(() => setIsExporting(null));
   };
 
   const currentList = useMemo(() => {
@@ -549,16 +560,25 @@ export default function AdminSubmissions() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleExportCSV}
-              className="inline-flex items-center gap-2 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white text-xs font-semibold tracking-wide px-4 py-2.5 transition-colors cursor-pointer"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v4h16v-4" />
-              </svg>
-              Export CSV
-            </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { type: 'anonymous', label: 'Export Anonymous Voices' },
+              { type: 'speaker', label: 'Export Speaker Nominations' },
+              { type: 'all', label: 'Export All' },
+            ].map((item) => (
+              <button
+                key={item.type}
+                type="button"
+                onClick={() => handleExportCSV(item.type)}
+                disabled={isExporting !== null}
+                className="inline-flex items-center gap-2 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white text-xs font-semibold tracking-wide px-3.5 py-2.5 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v4h16v-4" />
+                </svg>
+                {isExporting === item.type ? 'Exporting…' : item.label}
+              </button>
+            ))}
             <button
               onClick={() => {
                 detailCacheRef.current = {};
