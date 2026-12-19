@@ -1,24 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import { MapPin, Send, CheckCircle2, ArrowLeft, ExternalLink } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { MapPin, Phone, ArrowLeft, ExternalLink } from 'lucide-react';
+import SPEAK_CONFIG from '../config/speakConfig';
 
 export default function ContactUs() {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    subject: 'Delegate Registration Query',
-    message: '',
-  });
-  const [isSubmitted, setIsSubmitted] = useState(false);
-
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    setIsSubmitted(true);
-  };
 
   return (
     <div className="w-full min-h-screen bg-[#000000] text-[#F5F5F2] pt-28 pb-20 px-4 sm:px-8 lg:px-14 xl:px-20 font-sans selection:bg-[#EB0028] selection:text-white">
@@ -88,113 +75,49 @@ export default function ContactUs() {
 
           </div>
 
-          {/* Right Column: Interactive Query Form (5 cols) */}
+          {/* Right Column: Organiser Contacts (5 cols) */}
           <div className="lg:col-span-5">
             <div className="bg-[#0A0A0A] border border-[#1F1F1F] p-6 sm:p-8 rounded-sm">
-              <h3 className="text-lg font-bold text-white uppercase tracking-wider mb-2">
-                Send Us a Message
-              </h3>
-              <p className="text-xs text-[#8E8E93] mb-6">
-                Have questions about delegate passes, tickets, or sponsorships? Our team will get back to you within 24 hours.
-              </p>
-
-              {isSubmitted ? (
-                <div className="p-6 bg-[#0E1F13] border border-[#1D6334] rounded-sm text-center space-y-3">
-                  <CheckCircle2 className="w-10 h-10 text-[#28A745] mx-auto" />
-                  <h4 className="font-bold text-white text-base">Message Transmitted!</h4>
-                  <p className="text-xs text-[#A1A1A6]">
-                    Thank you for contacting the TEDxCIT 2026 organizing committee. A coordinator will reach out shortly.
-                  </p>
-                  <button
-                    onClick={() => setIsSubmitted(false)}
-                    className="mt-3 text-xs font-mono text-[#EB0028] uppercase tracking-wider hover:underline"
-                  >
-                    Send another query
-                  </button>
+              <div className="flex items-start gap-4 mb-6">
+                <div className="w-10 h-10 rounded-sm bg-[#EB0028]/10 border border-[#EB0028]/30 flex items-center justify-center text-[#EB0028] shrink-0 mt-0.5">
+                  <Phone className="w-5 h-5" />
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-                  <div>
-                    <label className="block text-[#8E8E93] uppercase font-mono tracking-wider mb-1">
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.name}
-                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                      placeholder="e.g. Aditya Sharma"
-                      className="w-full bg-[#141414] border border-[#2B2B2B] focus:border-[#EB0028] text-white px-3.5 py-2.5 outline-none rounded-none text-xs transition-colors"
-                    />
-                  </div>
+                <div>
+                  <h3 className="text-xs font-mono uppercase tracking-widest text-[#8E8E93]">
+                    Organising Team
+                  </h3>
+                  <p className="text-lg font-bold text-white mt-1">Organiser Contacts</p>
+                  <p className="text-xs text-[#8E8E93] mt-1">
+                    Reach out directly for queries regarding events, passes, or collaborations.
+                  </p>
+                </div>
+              </div>
 
-                  <div>
-                    <label className="block text-[#8E8E93] uppercase font-mono tracking-wider mb-1">
-                      Email Address *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={formData.email}
-                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                      placeholder="you@example.com"
-                      className="w-full bg-[#141414] border border-[#2B2B2B] focus:border-[#EB0028] text-white px-3.5 py-2.5 outline-none rounded-none text-xs transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#8E8E93] uppercase font-mono tracking-wider mb-1">
-                      Mobile Number
-                    </label>
-                    <input
-                      type="tel"
-                      value={formData.phone}
-                      onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                      placeholder="+91 98765 43210"
-                      className="w-full bg-[#141414] border border-[#2B2B2B] focus:border-[#EB0028] text-white px-3.5 py-2.5 outline-none rounded-none text-xs transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-[#8E8E93] uppercase font-mono tracking-wider mb-1">
-                      Subject
-                    </label>
-                    <select
-                      value={formData.subject}
-                      onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                      className="w-full bg-[#141414] border border-[#2B2B2B] focus:border-[#EB0028] text-white px-3.5 py-2.5 outline-none rounded-none text-xs transition-colors"
-                    >
-                      <option value="Delegate Registration Query">Delegate Registration / Pass Query</option>
-                      <option value="Payment / Razorpay Issue">Payment / Razorpay Issue</option>
-                      <option value="Speaker Nomination">Speaker Nomination</option>
-                      <option value="Partnership / Sponsorship">Partnership / Sponsorship</option>
-                      <option value="General Query">General Query</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-[#8E8E93] uppercase font-mono tracking-wider mb-1">
-                      Message *
-                    </label>
-                    <textarea
-                      rows={4}
-                      required
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Type your message or inquiry here..."
-                      className="w-full bg-[#141414] border border-[#2B2B2B] focus:border-[#EB0028] text-white px-3.5 py-2.5 outline-none rounded-none text-xs transition-colors resize-none"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-3 bg-[#EB0028] hover:bg-[#C80022] text-white font-bold uppercase tracking-wider text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              <div className="space-y-4">
+                {SPEAK_CONFIG.contacts.map((contact) => (
+                  <div
+                    key={contact.phone}
+                    className="bg-[#121212] border border-[#262626] p-4 rounded-sm flex items-center justify-between gap-4"
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Submit Inquiry</span>
-                  </button>
-                </form>
-              )}
+                    <div>
+                      <p className="text-sm font-bold text-white">{contact.name}</p>
+                      <a
+                        href={`tel:${contact.phone.replace(/\s+/g, '')}`}
+                        className="text-xs font-mono text-[#EB0028] hover:underline mt-1 inline-block"
+                      >
+                        {contact.phone}
+                      </a>
+                    </div>
+                    <a
+                      href={`tel:${contact.phone.replace(/\s+/g, '')}`}
+                      aria-label={`Call ${contact.name}`}
+                      className="w-9 h-9 shrink-0 rounded-sm border border-[#2B2B2B] hover:border-[#EB0028] flex items-center justify-center text-[#A1A1A6] hover:text-[#EB0028] transition-colors"
+                    >
+                      <Phone className="w-4 h-4" />
+                    </a>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 
