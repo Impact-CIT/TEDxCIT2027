@@ -413,14 +413,18 @@ export default function AdminSubmissions() {
 
   const [isExporting, setIsExporting] = useState(null);
 
-  const handleExportCSV = (exportType = activeTab) => {
+  const handleExportExcel = (exportType = activeTab) => {
     setIsExporting(exportType);
-    const url = `/api/admin/submissions?format=csv&type=${exportType}&status=${statusFilter}&search=${encodeURIComponent(searchQuery)}`;
+    const url = `/api/admin/submissions?format=xlsx&type=${exportType}&status=${statusFilter}&search=${encodeURIComponent(searchQuery)}`;
     fetch(url, {
       credentials: 'include',
     })
       .then((res) => {
         if (!res.ok) throw new Error('Could not export submissions. Please sign in again.');
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('spreadsheetml.sheet')) {
+          throw new Error('Server did not return an Excel (.xlsx) file. Please restart/redeploy the backend and try again.');
+        }
         return res.blob();
       })
       .then((blob) => {
@@ -433,13 +437,13 @@ export default function AdminSubmissions() {
             : 'tedx-all-submissions';
         const a = document.createElement('a');
         a.href = downloadUrl;
-        a.download = `${prefix}-${Date.now()}.csv`;
+        a.download = `${prefix}-${Date.now()}.xlsx`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         window.URL.revokeObjectURL(downloadUrl);
       })
-      .catch((err) => alert('CSV Export failed: ' + err.message))
+      .catch((err) => alert('Excel Export failed: ' + err.message))
       .finally(() => setIsExporting(null));
   };
 
@@ -562,14 +566,14 @@ export default function AdminSubmissions() {
 
           <div className="flex flex-wrap items-center gap-2">
             {[
-              { type: 'anonymous', label: 'Export Anonymous Voices' },
-              { type: 'speaker', label: 'Export Speaker Nominations' },
-              { type: 'all', label: 'Export All' },
+              { type: 'anonymous', label: 'Anonymous Voices (.xlsx)' },
+              { type: 'speaker', label: 'Speaker Nominations (.xlsx)' },
+              { type: 'all', label: 'Export All (.xlsx)' },
             ].map((item) => (
               <button
                 key={item.type}
                 type="button"
-                onClick={() => handleExportCSV(item.type)}
+                onClick={() => handleExportExcel(item.type)}
                 disabled={isExporting !== null}
                 className="inline-flex items-center gap-2 bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-white text-xs font-semibold tracking-wide px-3.5 py-2.5 transition-colors cursor-pointer disabled:opacity-50"
               >

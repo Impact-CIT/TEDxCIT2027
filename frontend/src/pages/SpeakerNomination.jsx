@@ -302,7 +302,7 @@ export default function SpeakerNomination() {
             Our curation committee reviews all nominations in accordance with TEDx guidelines and the theme <span className="text-white font-semibold">The Untapped</span>. We will get in touch with you if the profile is shortlisted.
           </p>
           <div className="bg-black/60 p-4 border border-[#222] text-xs text-[#8E8E93] font-mono mb-8">
-            Questions? Contact: Shubhavi R V (+91 63840 93306) &bull; Sachin G (+91 97910 31117)
+            Questions? Contact: Shubhavi R V (+91 63840 93306) &bull; Jayavarshan (+91 82487 11015)
           </div>
           <button
             onClick={handleBackToHome}
@@ -819,7 +819,7 @@ export default function SpeakerNomination() {
           <p>
             Shubhavi R V &mdash; <a href="tel:+916384093306" className="text-[#E62B1E] hover:underline">+91 63840 93306</a>
             {' '}|{' '}
-            Sachin G &mdash; <a href="tel:+919791031117" className="text-[#E62B1E] hover:underline">+91 97910 31117</a>
+            Jayavarshan &mdash; <a href="tel:+918248711015" className="text-[#E62B1E] hover:underline">+91 82487 11015</a>
           </p>
         </div>
 

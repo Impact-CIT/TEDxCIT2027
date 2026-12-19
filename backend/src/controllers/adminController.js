@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import crypto from 'node:crypto';
+import ExcelJS from 'exceljs';
 import { connectDB } from '../config/db.js';
 import AnonymousVoice from '../models/AnonymousVoice.js';
 import SpeakerNomination from '../models/SpeakerNomination.js';
@@ -51,13 +52,106 @@ const SPEAKER_CSV_HEADERS = [
   'Audience Takeaways',
 ];
 
-function escapeCsvCell(value) {
-  if (value === null || value === undefined) return '""';
-  const text = String(value)
-    .replace(/[\r\n]+/g, ' ')
-    .replace(/"/g, '""')
+function sanitizeCellText(value) {
+  if (value === null || value === undefined) return '';
+  return String(value)
+    .replace(/[\r\n\v\f\t\u2028\u2029]+/g, ' ')
+    .replace(/[\u0000-\u001F\u007F]/g, '')
     .trim();
+}
+
+function escapeCsvCell(value) {
+  const text = sanitizeCellText(value).replace(/"/g, '""');
   return `"${text}"`;
+}
+
+function getColumnWidth(header) {
+  if (/core message|perspective|vision|relevance|criticism|structure|biography|idea|takeaway/i.test(header)) {
+    return 45;
+  }
+  if (/title|social|media|video|url|email|organization|qualification|nomination type/i.test(header)) {
+    return 32;
+  }
+  if (/submission id|submitted at|name/i.test(header)) {
+    return 24;
+  }
+  return 18;
+}
+
+function addSubmissionsWorksheet(workbook, sheetName, headers, dataRows) {
+  const sheet = workbook.addWorksheet(sheetName, {
+    views: [{ state: 'frozen', ySplit: 1 }],
+  });
+
+  sheet.columns = headers.map((header) => ({
+    header,
+    width: getColumnWidth(header),
+  }));
+
+  const headerRow = sheet.getRow(1);
+  headerRow.height = 26;
+  headerRow.eachCell((cell) => {
+    cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+    cell.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF141418' },
+    };
+    cell.border = {
+      bottom: { style: 'medium', color: { argb: 'FFE62B1E' } },
+    };
+    cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: false };
+  });
+
+  dataRows.forEach((rawCells) => {
+    const cleanCells = rawCells.map(sanitizeCellText);
+    const row = sheet.addRow(cleanCells);
+    row.height = 20;
+    row.eachCell({ includeEmpty: true }, (cell) => {
+      cell.numFmt = '@';
+      cell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: false };
+    });
+  });
+
+  sheet.autoFilter = {
+    from: { row: 1, column: 1 },
+    to: { row: 1, column: headers.length },
+  };
+}
+
+async function buildExcelBuffer(type, data) {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'TEDxCIT 2027 Admin Portal';
+  workbook.created = new Date();
+
+  if (type === 'anonymous' || type === 'all') {
+    addSubmissionsWorksheet(
+      workbook,
+      'Anonymous Voices',
+      ANONYMOUS_CSV_HEADERS,
+      data.anonymousVoices.map((doc) => anonymousVoiceRow(doc))
+    );
+  }
+
+  if (type === 'speaker' || type === 'all') {
+    addSubmissionsWorksheet(
+      workbook,
+      'Speaker Nominations',
+      SPEAKER_CSV_HEADERS,
+      data.speakerNominations.map((doc) => getSpeakerCsvRow(doc))
+    );
+  }
+
+  const arrayBuffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(arrayBuffer);
+}
+
+function getSpeakerCsvRow(doc) {
+  const cells = [...speakerNominationRow(doc)];
+  cells[3] = doc.isSelfNomination
+    ? 'Self-Nomination'
+    : `Nominee: ${doc.nominee?.nomineeName || 'N/A'}`;
+  return cells;
 }
 
 function buildCsvContent(type, data) {
@@ -68,23 +162,43 @@ function buildCsvContent(type, data) {
     data.anonymousVoices.forEach((doc) => rows.push(anonymousVoiceRow(doc)));
   } else if (type === 'speaker') {
     rows.push(SPEAKER_CSV_HEADERS);
-    data.speakerNominations.forEach((doc) => rows.push(speakerNominationRow(doc)));
+    data.speakerNominations.forEach((doc) => rows.push(getSpeakerCsvRow(doc)));
   } else {
     const anonymousExtraHeaders = ANONYMOUS_CSV_HEADERS.slice(3);
-    const speakerExtraHeaders = SPEAKER_CSV_HEADERS.slice(3);
-    rows.push(['Form Type', 'Submission ID', 'Submitted At', 'Status', ...anonymousExtraHeaders, ...speakerExtraHeaders]);
+    const speakerExtraHeaders = SPEAKER_CSV_HEADERS.slice(4);
+    rows.push([
+      'Form Type',
+      'Submission ID',
+      'Submitted At',
+      'Status',
+      'Nomination Type',
+      ...anonymousExtraHeaders,
+      ...speakerExtraHeaders,
+    ]);
 
     const emptyAnonymousExtra = anonymousExtraHeaders.map(() => '');
     const emptySpeakerExtra = speakerExtraHeaders.map(() => '');
 
     data.anonymousVoices.forEach((doc) => {
       const cells = anonymousVoiceRow(doc);
-      rows.push(['Anonymous Voices', ...cells.slice(0, 3), ...cells.slice(3), ...emptySpeakerExtra]);
+      rows.push([
+        'Anonymous Voices',
+        ...cells.slice(0, 3),
+        'Anonymous Voices',
+        ...cells.slice(3),
+        ...emptySpeakerExtra,
+      ]);
     });
 
     data.speakerNominations.forEach((doc) => {
-      const cells = speakerNominationRow(doc);
-      rows.push(['Speaker Nomination', ...cells.slice(0, 3), ...emptyAnonymousExtra, ...cells.slice(3)]);
+      const cells = getSpeakerCsvRow(doc);
+      rows.push([
+        'Speaker Nomination',
+        ...cells.slice(0, 3),
+        cells[3],
+        ...emptyAnonymousExtra,
+        ...cells.slice(4),
+      ]);
     });
   }
 
@@ -337,13 +451,37 @@ export async function getAdminSubmissions(req, res, next) {
       summary = '0',
     } = req.query;
 
-    const isSummary = format !== 'csv' && (summary === '1' || summary === 'true');
+    const isSummary = format !== 'csv' && format !== 'xlsx' && (summary === '1' || summary === 'true');
     const dashboard = await loadAdminDashboardPayload({
       type,
       status,
       search,
       summary: isSummary,
     });
+
+    if (format === 'xlsx') {
+      const exportType = type === 'anonymous' || type === 'speaker' ? type : 'all';
+      const filenamePrefix =
+        exportType === 'anonymous'
+          ? 'anonymous-voices-submissions'
+          : exportType === 'speaker'
+          ? 'speaker-nominations-submissions'
+          : 'tedx-all-submissions';
+
+      const buffer = await buildExcelBuffer(exportType, dashboard.data);
+      res.setHeader(
+        'Content-Type',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+      );
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename=${filenamePrefix}-${Date.now()}.xlsx`
+      );
+      res.setHeader('Content-Length', buffer.length);
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      return res.end(buffer);
+    }
 
     if (format === 'csv') {
       const exportType = type === 'anonymous' || type === 'speaker' ? type : 'all';

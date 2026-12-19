@@ -43,7 +43,7 @@ export const SPEAK_CONFIG = {
   // Contact Persons for queries
   contacts: [
     { name: 'Shubhavi R V', phone: '+91 63840 93306' },
-    { name: 'Sachin G', phone: '+91 97910 31117' },
+    { name: 'Jayavarshan', phone: '+91 82487 11015' },
   ],
 };
 
