@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpRight, MapPin, Mail, ShieldCheck } from 'lucide-react';
+import { ArrowUpRight, MapPin, ShieldCheck } from 'lucide-react';
 
 export interface FooterProps {
   className?: string;
@@ -105,15 +105,11 @@ export const Footer: React.FC<FooterProps> = ({
               </p>
             </div>
 
-            {/* Campus Address & Verified Contact info (Critical for Razorpay KYC) */}
+            {/* Campus Address */}
             <div className="pt-2 text-xs text-[#A1A1A6] space-y-1">
               <div className="flex items-center gap-2">
                 <MapPin className="w-3.5 h-3.5 text-[#EB0028] shrink-0" />
                 <span>Chennai Institute of Technology, Sarathy Nagar, Kundrathur, Chennai, Tamil Nadu 600069</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-[#EB0028] shrink-0" />
-                <span>Helpdesk: <a href="mailto:tedx@citchennai.net" className="text-white hover:underline">tedx@citchennai.net</a></span>
               </div>
             </div>
           </div>
