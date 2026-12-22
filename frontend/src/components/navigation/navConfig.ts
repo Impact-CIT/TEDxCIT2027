@@ -14,14 +14,14 @@ export interface NavItem {
  * Order strictly maintained as per event specification:
  * 1. HOME (/)
  * 2. SPEAKERS (/speakers)
- * 3. PARTNER WITH US (/partner-with-us) - Outlined CTA Button
+ * 3. CONTACT US (/contact-us) - Outlined CTA Button
  * 4. REGISTER NOW (/register) - Outlined CTA Button
  * 5. APPLY TO SPEAK (/apply) - Filled Primary CTA Button in right-side corner
  */
 export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'HOME', href: '/' },
   { label: 'SPEAKERS', href: '/speakers' },
-  { label: 'PARTNER WITH US', href: '/partner-with-us', isButton: true },
+  { label: 'CONTACT US', href: '/contact-us', isButton: true },
   { label: 'REGISTER NOW', href: '/register', isButton: true },
   { label: 'APPLY TO SPEAK', href: '/apply', isButton: true, isPrimary: true },
 ] as const;

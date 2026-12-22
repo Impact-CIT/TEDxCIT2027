@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
 const DRAFT_STORAGE_KEY = 'tedx_draft_speaker_nomination';
+const APPLICATIONS_CLOSED = true;
 
 export default function SpeakerNomination() {
   const [formData, setFormData] = useState({
@@ -39,13 +40,14 @@ export default function SpeakerNomination() {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [draftSavedTime, setDraftSavedTime] = useState(null);
-  const [registrationEnabled, setRegistrationEnabled] = useState(true);
-  const [configLoaded, setConfigLoaded] = useState(false);
+  const [registrationEnabled, setRegistrationEnabled] = useState(!APPLICATIONS_CLOSED);
+  const [configLoaded, setConfigLoaded] = useState(APPLICATIONS_CLOSED);
   const [configLoadError, setConfigLoadError] = useState(null);
 
   const isSelf = formData.areYouNominatingYourself === 'Yes';
 
   useEffect(() => {
+    if (APPLICATIONS_CLOSED) return undefined;
     let active = true;
     fetch('/api/speak/config')
       .then(async (response) => {
@@ -260,24 +262,39 @@ export default function SpeakerNomination() {
     }
   };
 
-  if (configLoaded && (!registrationEnabled || configLoadError)) {
+  if (APPLICATIONS_CLOSED || (configLoaded && (!registrationEnabled || configLoadError))) {
     return (
-      <div className="w-full min-h-[70vh] bg-[#000000] text-[#F5F5F2] flex items-center justify-center px-4 py-16 font-sans">
-        <div className="max-w-xl w-full border border-[#262626] bg-[#0A0A0A] p-8 sm:p-12 text-center">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#FF554F] mb-3">TEDxCIT 2027 · Speaker Nomination</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3">
-            {configLoadError ? 'Nominations unavailable' : 'The application form is currently closed'}
+      <div className="w-full min-h-[75vh] bg-[#000000] text-[#F5F5F2] flex items-center justify-center p-4 sm:p-6 font-sans">
+        <div className="relative w-full max-w-lg bg-[#0C0C0E] border border-white/15 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/90 overflow-hidden">
+          <div
+            className="absolute -top-24 -right-24 w-64 h-64 bg-[#EB0028]/15 rounded-full blur-3xl pointer-events-none"
+            aria-hidden="true"
+          />
+
+          <div className="flex items-center gap-2 mb-4">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#EB0028]/15 border border-[#EB0028]/30 text-[10px] font-mono text-[#EB0028] uppercase tracking-widest font-bold">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#EB0028] animate-pulse" />
+              <span>REGISTRATIONS CLOSED</span>
+            </span>
+          </div>
+
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight leading-tight mb-3">
+            Speaker Nominations <span className="text-[#EB0028]">Closed</span>
           </h1>
-          <p className="text-sm leading-relaxed text-[#A0A0A8] mb-7">
-            {configLoadError || 'Speaker registrations for this cycle are now over. Please contact the organiser if you have any queries or need further assistance.'}
+
+          <p className="text-[#A1A1AA] text-sm leading-relaxed mb-6">
+            Speaker nomination forms are closed. For further queries, please contact the organisers.
           </p>
-          <button
-            type="button"
-            onClick={handleBackToHome}
-            className="inline-flex items-center gap-2 bg-[#E62B1E] hover:bg-[#c5231a] text-white font-semibold text-xs uppercase tracking-wide px-6 py-3 transition-colors cursor-pointer"
-          >
-            Return to Home <span aria-hidden="true">→</span>
-          </button>
+
+          <div className="flex items-center justify-end">
+            <button
+              type="button"
+              onClick={handleBackToHome}
+              className="w-full sm:w-auto py-3 px-6 border border-white/15 hover:border-white/30 bg-white/5 hover:bg-white/10 text-white text-xs font-mono uppercase tracking-wider rounded-xl transition-colors cursor-pointer"
+            >
+              Return to Home
+            </button>
+          </div>
         </div>
       </div>
     );

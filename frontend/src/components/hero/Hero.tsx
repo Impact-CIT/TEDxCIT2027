@@ -205,7 +205,7 @@ export const Hero: React.FC<HeroProps> = ({ className = '', onApplyToSpeak }) =>
               An invitation to challenge the familiar, uncover the overlooked and give the untapped its moment to emerge.
             </p>
 
-            {/* Action Buttons: APPLY TO SPEAK, REGISTER NOW, and PARTNER WITH US */}
+            {/* Action Buttons: APPLY TO SPEAK, REGISTER NOW, and CONTACT US */}
             <div className="mt-8 sm:mt-10 lg:mt-12 flex flex-row items-center gap-3 sm:gap-3.5 flex-wrap">
               <motion.a
                 href="/apply"
@@ -265,7 +265,7 @@ export const Hero: React.FC<HeroProps> = ({ className = '', onApplyToSpeak }) =>
                   className="absolute inset-0 bg-gradient-to-r from-[#EB0028]/25 via-[#EB0028]/10 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
                   aria-hidden="true"
                 />
-                <span className="relative z-10">PARTNER WITH US</span>
+                <span className="relative z-10">CONTACT US</span>
                 <ArrowUpRight className="relative z-10 w-4 h-4 transition-transform duration-300 ease-out group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#EB0028]" />
               </motion.a>
             </div>
