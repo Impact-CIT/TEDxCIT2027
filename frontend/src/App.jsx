@@ -28,6 +28,7 @@ import SpeakerNomination from './pages/SpeakerNomination';
 import AdminSubmissions from './pages/AdminSubmissions';
 import DelegateRegistration from './pages/DelegateRegistration';
 import DelegateNoticeModal from './components/modals/DelegateNoticeModal';
+import ApplyToSpeakModal from './components/ApplyToSpeakModal';
 
 // Set to true to show the sponsors scrollbar / marquee section on the home page
 const SHOW_SPONSORS_SECTION = false;
@@ -44,11 +45,10 @@ function getNormalizedPath() {
 export default function App() {
   const [currentPath, setCurrentPath] = useState(getNormalizedPath);
   const [isDelegateModalOpen, setIsDelegateModalOpen] = useState(false);
+  const [isApplyModalOpen, setIsApplyModalOpen] = useState(false);
 
   const handleApplyToSpeak = () => {
-    window.history.pushState({}, '', '/apply/speaker-nomination');
-    window.dispatchEvent(new Event('popstate'));
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setIsApplyModalOpen(true);
   };
 
   // Listen to popstate, history navigation, and delegate pass notice modal
@@ -92,7 +92,7 @@ export default function App() {
   // Render the appropriate main content based on URL route
   const renderContent = () => {
     switch (currentPath) {
-      // 1. Apply to Speak Flow Native Pages (Speaker Nomination open; Anonymous Voices closed)
+      // 1. Apply to Speak Flow Native Pages (All speaker forms closed)
       case '/apply/anonymous-voices':
       case '/apply-to-speak/anonymous-voices':
       case '/anonymous-voices':
@@ -232,6 +232,12 @@ export default function App() {
       <DelegateNoticeModal
         isOpen={isDelegateModalOpen}
         onClose={() => setIsDelegateModalOpen(false)}
+      />
+
+      {/* Speaker Nominations Closed Modal */}
+      <ApplyToSpeakModal
+        isOpen={isApplyModalOpen}
+        onClose={() => setIsApplyModalOpen(false)}
       />
     </div>
   );

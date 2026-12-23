@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 
 const DRAFT_STORAGE_KEY = 'tedx_draft_speaker_nomination';
+const APPLICATIONS_CLOSED = true;
 
 export default function SpeakerNomination() {
   const [formData, setFormData] = useState({
@@ -39,13 +40,14 @@ export default function SpeakerNomination() {
   const [submitSuccess, setSubmitSuccess] = useState(false);
   const [serverError, setServerError] = useState(null);
   const [draftSavedTime, setDraftSavedTime] = useState(null);
-  const [registrationEnabled, setRegistrationEnabled] = useState(true);
-  const [configLoaded, setConfigLoaded] = useState(false);
+  const [registrationEnabled, setRegistrationEnabled] = useState(!APPLICATIONS_CLOSED);
+  const [configLoaded, setConfigLoaded] = useState(APPLICATIONS_CLOSED);
   const [configLoadError, setConfigLoadError] = useState(null);
 
   const isSelf = formData.areYouNominatingYourself === 'Yes';
 
   useEffect(() => {
+    if (APPLICATIONS_CLOSED) return undefined;
     let active = true;
     fetch('/api/speak/config')
       .then(async (response) => {
@@ -260,7 +262,7 @@ export default function SpeakerNomination() {
     }
   };
 
-  if (configLoaded && (!registrationEnabled || configLoadError)) {
+  if (APPLICATIONS_CLOSED || (configLoaded && (!registrationEnabled || configLoadError))) {
     return (
       <div className="w-full min-h-[75vh] bg-[#000000] text-[#F5F5F2] flex items-center justify-center p-4 sm:p-6 font-sans">
         <div className="relative w-full max-w-lg bg-[#0C0C0E] border border-white/15 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/90 overflow-hidden">
