@@ -78,7 +78,7 @@ export function ApplyToSpeakModal({ isOpen, onClose }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.12 }}
             onClick={onClose}
             className="absolute inset-0 bg-black/85 backdrop-blur-sm cursor-pointer"
             aria-hidden="true"
@@ -93,7 +93,7 @@ export function ApplyToSpeakModal({ isOpen, onClose }) {
             initial={{ opacity: 0, scale: 0.94, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 w-full max-w-lg bg-[#0C0C0E] border border-white/15 rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/90 overflow-hidden"
           >
             {/* Background Red Ambient Accent */}
